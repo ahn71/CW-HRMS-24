@@ -19,6 +19,7 @@ namespace SigmaERP.payroll.salary
     public partial class salary_processing : System.Web.UI.Page
     {
         DataTable dt;
+        DataTable dtEmpTypes;
         string query = "";
         //View=334 Process/Add=335 Delete=336
      
@@ -116,6 +117,12 @@ namespace SigmaERP.payroll.salary
             string SelectDate = txtGenerateMonth.Text.Trim();
             string result;
 
+            if (rblProcessOn.SelectedValue != "0" && ddlMonthID.SelectedValue.Trim() == "")
+            {
+                lblMessage.InnerText = "warning->Please Select Month";
+                return;
+            }
+
             if (rblProcessOn.SelectedValue == "2")
             {
                 string[] MonthYear = ddlMonthID.SelectedValue.Split('-');
@@ -135,9 +142,14 @@ namespace SigmaERP.payroll.salary
 
             // processing returns "" on success, ",EmpId,EmpId" for employees that failed, or an error message
             if (string.IsNullOrEmpty(result))
-                lblMessage.InnerText = "success->Salary processed successfully";
+            {
+                if (sp.ProcessedCount > 0)
+                    lblMessage.InnerText = "success->Salary processed successfully for " + sp.ProcessedCount + " employee(s)";
+                else
+                    lblMessage.InnerText = "warning->No employee found to process";
+            }
             else if (result.StartsWith(","))
-                lblMessage.InnerText = "warning->Salary processed, but failed for EmpId: " + result.Trim(',');
+                lblMessage.InnerText = "warning->Salary processed for " + sp.ProcessedCount + " employee(s), but failed for EmpId: " + result.Trim(',');
             else
                 lblMessage.InnerText = "error->" + result;
 
@@ -1527,47 +1539,61 @@ namespace SigmaERP.payroll.salary
                 {
                     tableName = "Payroll_monthlysalarysheet_Compliances";
                 }
-                string jj = "select distinct top(4) IsSeperationGeneration,convert(varchar(10), FromDate,120) as FromDate,convert(varchar(10), ToDate,120) as ToDate,format(FromDate,'MMM-yyyy')+' ['+case when IsSeperationGeneration=1 then 'Separation' else 'Regular' end+']' as MonthYear  , count(EmpId) as Total,sum( case when EmpTypeId=1 then 1 else 0 end) as Worker,sum( case when EmpTypeId=2 then 1 else 0 end) as Staff  from " + tableName + " where  FromDate is not null and CompanyId='" + ddlCompanyList.SelectedValue + "' group by  convert(varchar(10), FromDate,120),convert(varchar(10), ToDate,120),format(FromDate,'MMM-yyyy'),IsSeperationGeneration order by ToDate desc";
+                dtEmpTypes = new DataTable();
+                sqlDB.fillDataTable("select EmpTypeId,EmpType from HRD_EmployeeType order by EmpTypeId", dtEmpTypes);
+
+                // one count column per employee type, read back by GetEmpTypeCells
+                string empTypeCounts = "";
+                foreach (DataRow empType in dtEmpTypes.Rows)
+                {
+                    string empTypeId = empType["EmpTypeId"].ToString();
+                    empTypeCounts += ",sum( case when EmpTypeId=" + empTypeId + " then 1 else 0 end) as [EmpType_" + empTypeId + "]";
+                }
 
                 DataTable dtExSalary = new DataTable();
-                sqlDB.fillDataTable("select distinct top(4) IsSeperationGeneration,convert(varchar(10), FromDate,120) as FromDate,convert(varchar(10), ToDate,120) as ToDate,format(ToDate,'MMM-yyyy')+' ['+case when IsSeperationGeneration=1 then 'Separation' else 'Regular' end+']' as MonthYear  , count(EmpId) as Total,sum( case when EmpTypeId=1 then 1 else 0 end) as Worker,sum( case when EmpTypeId=2 then 1 else 0 end) as Staff  from " + tableName + " where  FromDate is not null and CompanyId='" + ddlCompanyList.SelectedValue + "' group by  convert(varchar(10), FromDate,120),convert(varchar(10), ToDate,120),format(ToDate,'MMM-yyyy'),IsSeperationGeneration order by ToDate desc", dtExSalary);// this line add for RSS ,Date: 05-02-2018
-                gvSalaryList.DataSource = dtExSalary;
-                gvSalaryList.DataBind();
+                sqlDB.fillDataTable("select distinct top(4) convert(int,IsSeperationGeneration) as IsSeperationGeneration,convert(varchar(10), FromDate,120) as FromDate,convert(varchar(10), ToDate,120) as ToDate,format(ToDate,'MMM-yyyy')+' ['+case when IsSeperationGeneration=1 then 'Separation' else 'Regular' end+']' as MonthYear  , count(EmpId) as Total" + empTypeCounts + "  from " + tableName + " where  FromDate is not null and CompanyId='" + ddlCompanyList.SelectedValue + "' group by  convert(varchar(10), FromDate,120),convert(varchar(10), ToDate,120),format(ToDate,'MMM-yyyy'),IsSeperationGeneration order by ToDate desc", dtExSalary);// this line add for RSS ,Date: 05-02-2018
+                rptSalaryList.DataSource = dtExSalary;
+                rptSalaryList.DataBind();
+                rptSalaryList.Visible = dtExSalary.Rows.Count > 0;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                lblMessage.InnerText = "error->" + ex.Message;
+            }
         }
-        protected void gvSalaryList_RowCommand(object sender, GridViewCommandEventArgs e)
+        protected string GetEmpTypeHeaderCells()
+        {
+            return string.Concat(dtEmpTypes.Rows.Cast<DataRow>().Select(r => "<th scope=\"col\">" + HttpUtility.HtmlEncode(r["EmpType"].ToString()) + "</th>"));
+        }
+        protected string GetEmpTypeCells(object dataItem)
+        {
+            DataRowView salaryRow = (DataRowView)dataItem;
+            return string.Concat(dtEmpTypes.Rows.Cast<DataRow>().Select(r => "<td>" + salaryRow["EmpType_" + r["EmpTypeId"]] + "</td>"));
+        }
+        protected void rptSalaryList_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
             try
             {
-
-
                 if (e.CommandName == "Remove")
                 {
-                    int rIndex = Convert.ToInt32(e.CommandArgument.ToString());
-                    string ToDate = gvSalaryList.DataKeys[rIndex].Values[0].ToString();
-                    string IsSeperationGeneration = gvSalaryList.DataKeys[rIndex].Values[1].ToString();
-                    if(ViewState["__salaryGenerateFor__"].ToString()== "regular")
+                    string[] args = e.CommandArgument.ToString().Split('|');
+                    string ToDate = args[0];
+                    string IsSeperationGeneration = args[1];
+                    bool deleted = ViewState["__salaryGenerateFor__"].ToString() == "regular"
+                        ? deleteExSalary(ToDate, IsSeperationGeneration)
+                        : deleteExSalaryComplaince(ToDate, IsSeperationGeneration);
+                    if (deleted)
                     {
-                        if (deleteExSalary(ToDate, IsSeperationGeneration))
-                        {
-                            lblMessage.InnerText = "warning-> Successfully Deleted.";
-                            gvSalaryList.Rows[rIndex].Visible = false;
-                        }
+                        loadExistingSalary(ViewState["__salaryGenerateFor__"].ToString());
+                        lblMessage.InnerText = "warning-> Successfully Deleted.";
                     }
-                    else
-                    {
-                        if (deleteExSalaryComplaince(ToDate, IsSeperationGeneration))
-                        {
-                            lblMessage.InnerText = "warning-> Successfully Deleted.";
-                            gvSalaryList.Rows[rIndex].Visible = false;
-                        }
-                    }
-                   
-                    
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                lblMessage.InnerText = "error->" + ex.Message;
+            }
+            ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
         }
         private bool deleteExSalary(string ToDate, string IsSeperationGeneration)
         {
@@ -1621,6 +1647,7 @@ namespace SigmaERP.payroll.salary
                 classes.Employee.LoadEmpCardNoWithNameByCompanyRShiftForSeperationEmp(ddlEmpCardNo, ddlCompanyList.SelectedValue, ddlMonthID.SelectedValue == " " ? "" : Convert.ToDateTime(ddlMonthID.SelectedValue).ToString("yyyy-MM"));
             }
             rbGenaratingType.SelectedValue = "0";
+            ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
         }
 
         private void checkInitialPermission()
@@ -1637,15 +1664,15 @@ namespace SigmaERP.payroll.salary
             }
         }
 
-        protected void gvSalaryList_RowDataBound(object sender, GridViewRowEventArgs e)
+        protected void rptSalaryList_ItemDataBound(object sender, RepeaterItemEventArgs e)
         {
-            if (e.Row.RowType == DataControlRowType.DataRow)
+            if (e.Item.ItemType == ListItemType.Item || e.Item.ItemType == ListItemType.AlternatingItem)
             {
                 try
                 {
                     if (ViewState["__DeletAction__"].ToString().Equals("0"))
                     {
-                        Button btnRemove = (Button)e.Row.FindControl("btnRemove");
+                        Button btnRemove = (Button)e.Item.FindControl("btnRemove");
                         btnRemove.Enabled = false;
                         btnRemove.ForeColor = Color.Silver;
                     }

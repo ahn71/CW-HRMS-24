@@ -218,6 +218,9 @@
 }
 
 /* ---------- Tabs ---------- */
+/* style/main.css has a legacy ".nav { float:right; margin:12px 0 }" that pushed the tabs to
+   the right and squeezed the tab content to the left. Keep the tabs as a full-width row on top. */
+.asset-page .asset-tabs,
 .asset-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -225,7 +228,14 @@
     padding: 6px;
     background: var(--asset-bg-soft);
     border-radius: 12px;
-    margin-bottom: 20px;
+    margin: 0 0 20px 0;
+    float: none;
+    width: 100%;
+}
+
+.asset-page .tab-content {
+    clear: both;
+    width: 100%;
 }
 
 .asset-tabs .nav-link {

@@ -162,27 +162,37 @@
                      <asp:Label ID="lblM" runat="server" ClientIDMode="Static" Text="" style=" font-weight:bold; position: absolute; margin-top: -23px; margin-left: 22%;"  ></asp:Label>
 
                             <div class="bonus_generation" style="width: 66%; margin: 0px auto;">   
-                            <asp:GridView runat="server" ID="gvSalaryList" CssClass="gvdisplay1" DataKeyNames="ToDate,IsSeperationGeneration" AutoGenerateColumns="false" HeaderStyle-BackColor="#ffa500" HeaderStyle-Height="28px" HeaderStyle-ForeColor="White" Width="100%" OnRowCommand="gvSalaryList_RowCommand" OnRowDataBound="gvSalaryList_RowDataBound">
-                                            <Columns>
-                                                <asp:TemplateField ItemStyle-HorizontalAlign="Center">
-                                                    <HeaderTemplate>SL</HeaderTemplate>
-                                                    <ItemTemplate >
-                                                        <%#Container.DataItemIndex+1 %>
-                                                    </ItemTemplate>
-                                                </asp:TemplateField>
-                                                <asp:BoundField DataField="MonthYear" HeaderText="Month" />
-                                                 <asp:BoundField DataField="FromDate" HeaderText="From Date" />
-                                                 <asp:BoundField DataField="ToDate" HeaderText="To Date" />                                 
-                                                 <asp:BoundField DataField="Worker" HeaderText="Worker" />                                  
-                                                 <asp:BoundField DataField="Staff" HeaderText="Staff" />                                    
-                                                 <asp:BoundField DataField="Total" HeaderText="Total" />                                   
-                                                 <asp:TemplateField HeaderText="Delete"  HeaderStyle-Width="30px" ItemStyle-HorizontalAlign="Center">
-                                  <ItemTemplate >
-                                      <asp:Button ID="btnRemove" runat="server" CommandName="Remove" Width="55px" Height="30px" Font-Bold="true" ForeColor="red" Text="Delete" CommandArgument='<%#((GridViewRow)Container).RowIndex%>' />
-                                  </ItemTemplate>
-                              </asp:TemplateField>
-                                            </Columns>
-                                        </asp:GridView>
+                            <%-- Repeater instead of GridView: one column per employee type comes from HRD_EmployeeType at runtime --%>
+                            <asp:Repeater runat="server" ID="rptSalaryList" OnItemCommand="rptSalaryList_ItemCommand" OnItemDataBound="rptSalaryList_ItemDataBound">
+                                <HeaderTemplate>
+                                    <table class="gvdisplay1" cellspacing="0" rules="all" border="1" style="width:100%;border-collapse:collapse;">
+                                        <tr style="color:White;background-color:#ffa500;height:28px;">
+                                            <th scope="col">SL</th>
+                                            <th scope="col">Month</th>
+                                            <th scope="col">From Date</th>
+                                            <th scope="col">To Date</th>
+                                            <%# GetEmpTypeHeaderCells() %>
+                                            <th scope="col">Total</th>
+                                            <th scope="col" style="width:30px;">Delete</th>
+                                        </tr>
+                                </HeaderTemplate>
+                                <ItemTemplate>
+                                        <tr>
+                                            <td style="text-align:center;"><%# Container.ItemIndex + 1 %></td>
+                                            <td><%# Eval("MonthYear") %></td>
+                                            <td><%# Eval("FromDate") %></td>
+                                            <td><%# Eval("ToDate") %></td>
+                                            <%# GetEmpTypeCells(Container.DataItem) %>
+                                            <td><%# Eval("Total") %></td>
+                                            <td style="text-align:center;">
+                                                <asp:Button ID="btnRemove" runat="server" CommandName="Remove" Width="55px" Height="30px" Font-Bold="true" ForeColor="red" Text="Delete" CommandArgument='<%# Eval("ToDate") + "|" + Eval("IsSeperationGeneration") %>' />
+                                            </td>
+                                        </tr>
+                                </ItemTemplate>
+                                <FooterTemplate>
+                                    </table>
+                                </FooterTemplate>
+                            </asp:Repeater>
                                 </div>
                      </ContentTemplate>
                     </asp:UpdatePanel> 
@@ -199,10 +209,9 @@
 
            });
            load();
-       });
-       $(document).keyup(function (e) {
-           if (e.keyCode == 79) {
-               goToNewTabandWindow('/payroll/payroll_generation1.aspx');
+           // Master's EndRequest only shows messages after async postbacks; Process Salary is a full postback
+           if ($('#lblMessage').text().length > 1) {
+               showMessage($('#lblMessage').text(), '');
            }
        });
        function load() {
@@ -232,6 +241,15 @@
     }
     function validation()
     {
+        // Separation and Final Settlement use the month dropdown; the date box is not rendered for them
+        if ($("[id*=rblProcessOn] input:checked").val() != 0) {
+            if ($('#ddlMonthID').val() == null || $('#ddlMonthID').val().trim().length == 0) {
+                showMessage("warning->Please Select Month ");
+                $('#ddlMonthID').focus();
+                return false;
+            }
+            return true;
+        }
         if ($('#txtGenerateMonth').val().trim().length == 0) {
             showMessage("warning->Please Select Date ");
             $('#txtGenerateMonth').focus();

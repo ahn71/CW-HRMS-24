@@ -1130,6 +1130,17 @@
                     return;
                 }
 
+                // Without the shift list every row would be reported as failed.
+                if (!rosterShiftList.length) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Shift List Not Loaded',
+                        text: 'Shift list is not available yet. Please wait a moment or reload the page and try again.',
+                        confirmButtonText: 'OK'
+                    });
+                    return;
+                }
+
                 const reader = new FileReader();
                 reader.onload = function (event) {
                     try {
@@ -1141,7 +1152,11 @@
                         const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
                         const parsedRows = normalizeRosterImportRows(rows);
 
-                        if (parsedRows.length === 0) {
+                        const hasProximity = parsedRows.some(function (row) {
+                            return row.proximityNo;
+                        });
+
+                        if (!hasProximity) {
                             Swal.fire({
                                 icon: 'warning',
                                 title: 'No Valid Data',
@@ -1170,15 +1185,18 @@
                 return rows.map(function (row) {
                     const rosterDateValue = getCellValue(row, 'RosterDate') || getCellValue(row, 'RosterDate(yyy-MM-dd)');
                     return {
+                        excelRow: row.__rowNum__ === undefined ? '' : row.__rowNum__ + 1,
                         // EmployeeId is retained as a fallback for existing import files.
                         proximityNo: getCellValue(row, 'Proximity') || getCellValue(row, 'ProximityNo') || getCellValue(row, 'EmpProximityNo') || getCellValue(row, 'EmployeeId'),
                         excelName: getCellValue(row, 'Name'),
                         shift: getCellValue(row, 'Shift'),
                         weekendStatus: getCellValue(row, 'WeekendStatus'),
+                        rawRosterDate: Object.prototype.toString.call(rosterDateValue) === '[object Date]' ? '' : rosterDateValue,
                         rosterDate: normalizeExcelDate(rosterDateValue)
                     };
                 }).filter(function (row) {
-                    return row.proximityNo && row.shift && row.rosterDate;
+                    // Only fully blank rows are skipped. Incomplete rows are kept so they reach the failed Excel.
+                    return row.proximityNo || row.excelName || row.shift || row.weekendStatus || row.rawRosterDate || row.rosterDate;
                 });
             }
 
@@ -1196,7 +1214,7 @@
                     return value;
                 }
 
-                return String(value).trim();
+                return value === null || value === undefined ? '' : String(value).trim();
             }
 
             function normalizeExcelColumnName(value) {
@@ -1210,7 +1228,9 @@
                 }
 
                 if (Object.prototype.toString.call(value) === '[object Date]' && !isNaN(value)) {
-                    return formatDate(value);
+                    // SheetJS cellDates can land under a minute early (Asia/Dhaka: 1-Oct becomes 30-Sep 23:59:40),
+                    // because it truncates the historic timezone offset. One minute puts it back on the right day.
+                    return formatDate(new Date(value.getTime() + 60000));
                 }
 
                 if (!isNaN(value) && Number(value) > 25569) {
@@ -1220,15 +1240,25 @@
 
                 const text = String(value).trim();
                 const parts = text.split(/[\/\-\.]/);
-                if (parts.length === 3) {
+                if (parts.length === 3 && parts.every(function (part) { return /^\d+$/.test(part); })) {
                     const isYearFirst = parts[0].length === 4;
                     const yearPart = isYearFirst ? parts[0] : parts[2];
-                    const monthPart = isYearFirst ? parts[1] : parts[1];
+                    const monthPart = parts[1];
                     const dayPart = isYearFirst ? parts[2] : parts[0];
-                    const day = dayPart.padStart(2, '0');
-                    const month = monthPart.padStart(2, '0');
                     const year = yearPart.length === 2 ? `20${yearPart}` : yearPart;
-                    return `${year}-${month}-${day}`;
+                    const candidate = new Date(Number(year), Number(monthPart) - 1, Number(dayPart));
+
+                    // Reject impossible dates such as 2026-13-45 instead of letting JS roll them over.
+                    const isRealDate = year.length === 4 &&
+                        candidate.getFullYear() === Number(year) &&
+                        candidate.getMonth() === Number(monthPart) - 1 &&
+                        candidate.getDate() === Number(dayPart);
+                    return isRealDate ? formatDate(candidate) : '';
+                }
+
+                // A date without a year (for example "10-Oct") is rejected: browsers would guess the year.
+                if (!/\d{4}/.test(text)) {
+                    return '';
                 }
 
                 const directDate = new Date(text);
@@ -1242,7 +1272,7 @@
             function LoadImportedEmployees(parsedRows) {
                 const cardNumbers = [...new Set(parsedRows.map(function (row) {
                     return row.proximityNo;
-                }))];
+                }).filter(Boolean))];
 
                 $('.loaderDaily').show();
                 $('.loaderparent').css('opacity', '0.5');
@@ -1264,9 +1294,13 @@
                         rosterProximityMismatchRows = allImportedRows.filter(function (row) {
                             return !row.isProximityMatched || !row.isEmployeeMatched;
                         }).map(function (row) {
-                            return Object.assign({}, row, {
-                                mismatchReason: row.isProximityMatched ? 'Employee ID is missing in API response' : 'Proximity not found in API response'
-                            });
+                            let mismatchReason = 'Proximity not found in employee list';
+                            if (!row.importedProximityNo) {
+                                mismatchReason = 'Proximity is missing';
+                            } else if (row.isProximityMatched) {
+                                mismatchReason = 'Employee ID is missing in API response';
+                            }
+                            return Object.assign({}, row, { mismatchReason: mismatchReason });
                         });
                         // Only API-proximity matched employees are shown and can be submitted.
                         importedRosterRows = allImportedRows.filter(function (row) {
@@ -1275,8 +1309,7 @@
                         console.log("Imported data",importedRosterRows)
                         rosterFailedRows = [];
                         BindRosterImportTable(importedRosterRows);
-                        $('#rosterImportSummary').text(`${importedRosterRows.length} proximity-matched row(s) ready${rosterProximityMismatchRows.length ? `; ${rosterProximityMismatchRows.length} mismatch(es) will be included in the log after submit` : ''}. You can edit Shift and Roster Date before submit.`);
-                        $('#rosterSubmitResult').empty();
+                        $('#rosterImportSummary').text(`${importedRosterRows.length} proximity-matched row(s) loaded${rosterProximityMismatchRows.length ? `; ${rosterProximityMismatchRows.length} row(s) without a matching employee will go to the failed Excel` : ''}. You can edit Shift and Roster Date before submit.`);
                          OpenRosterImportModal();
                          
                     },
@@ -1338,6 +1371,8 @@
                     return {
                         serial: index + 1,
                         sourceIndex: index,
+                        excelRow: row.excelRow,
+                        rawRosterDate: row.rawRosterDate,
                         importedEmployeeId: row.proximityNo,
                         importedProximityNo: row.proximityNo,
                         apiProximityNo: apiProximityNo,
@@ -1489,10 +1524,10 @@
                 });
 
                 if (rows.length === 0) {
-                    $tbody.append('<tr><td colspan="9" class="text-center text-muted">No matching employee found from imported EmployeeId values.</td></tr>');
+                    $tbody.append('<tr><td colspan="9" class="text-center text-muted">No roster row available to submit.</td></tr>');
                 }
 
-                ValidateRosterImportDuplicates(false);
+                RefreshRosterImportStatus();
             }
 
             function getRosterDuplicateKey(row) {
@@ -1507,65 +1542,73 @@
                 return `${employee}|${shift}|${rosterDate}`;
             }
 
-            function getRosterImportDuplicateIndexes() {
-                const rowGroups = {};
-                const duplicateIndexes = {};
-
-                importedRosterRows.forEach(function (row, index) {
-                    const key = getRosterDuplicateKey(row);
-                    if (!key) {
-                        return;
-                    }
-                    if (!rowGroups[key]) {
-                        rowGroups[key] = [];
-                    }
-                    rowGroups[key].push(index);
+            function getRosterRowProblem(row) {
+                const problems = [];
+                const shiftId = String(row.shiftId || '').trim();
+                const isKnownShift = rosterShiftList.some(function (shift) {
+                    return String(shift.id) === shiftId;
                 });
 
-                Object.keys(rowGroups).forEach(function (key) {
-                    if (rowGroups[key].length > 1) {
-                        rowGroups[key].forEach(function (index) {
-                            duplicateIndexes[index] = true;
-                        });
-                    }
-                });
+                if (!row.empId) {
+                    problems.push('Employee not found');
+                }
+                if (!shiftId) {
+                    problems.push('Shift is missing');
+                } else if (!isKnownShift) {
+                    problems.push(`Shift "${row.shiftText || shiftId}" not found in shift list`);
+                }
+                if (!row.rosterDate) {
+                    problems.push(row.rawRosterDate ? `RosterDate "${row.rawRosterDate}" is invalid (full date with year required)` : 'RosterDate is missing or invalid');
+                }
 
-                return duplicateIndexes;
+                return problems.join('; ');
             }
 
-            function ValidateRosterImportDuplicates(showMessage) {
-                const duplicateIndexes = getRosterImportDuplicateIndexes();
-                const duplicateCount = Object.keys(duplicateIndexes).length;
+            // Returns { rowIndex: { reason, isDuplicate } } for each row that must not be sent to the API.
+            // The first occurrence of a duplicate stays valid; only the later copies fail.
+            function getRosterImportIssues() {
+                const issues = {};
+                const seenKeys = {};
+
+                importedRosterRows.forEach(function (row, index) {
+                    const problem = getRosterRowProblem(row);
+                    if (problem) {
+                        issues[index] = { reason: problem, isDuplicate: false };
+                        return;
+                    }
+
+                    const key = getRosterDuplicateKey(row);
+                    if (seenKeys[key]) {
+                        issues[index] = { reason: 'Duplicate of another row with the same Employee, Shift and Roster Date', isDuplicate: true };
+                        return;
+                    }
+                    seenKeys[key] = true;
+                });
+
+                return issues;
+            }
+
+            function RefreshRosterImportStatus() {
+                const issues = getRosterImportIssues();
+                const issueCount = Object.keys(issues).length;
 
                 $('#rosterImportTableBody tr').each(function () {
                     const index = Number($(this).data('index'));
-                    const isDuplicate = duplicateIndexes[index] === true;
+                    const issue = issues[index];
+                    const marker = issue && issue.isDuplicate
+                        ? `<button type="button" class="roster-duplicate-marker" data-index="${index}" title="Delete duplicate row">✖</button>`
+                        : '';
 
-                    $(this).toggleClass('roster-duplicate-row', isDuplicate);
-                    $(this).find('.roster-duplicate-status').html(isDuplicate ? `<button type="button" class="roster-duplicate-marker" data-index="${index}" title="Delete duplicate row">✖</button>` : '');
+                    $(this).toggleClass('roster-duplicate-row', Boolean(issue));
+                    $(this).find('.roster-duplicate-status').html(issue ? `${marker}<div>${escapeHtml(issue.reason)}</div>` : '');
                 });
 
-                if (duplicateCount > 0) {
-                    const message = 'Duplicate Employee, Shift and Roster Date entry found. Please correct duplicate rows before submitting.';
+                if (issueCount > 0) {
+                    const message = `${issueCount} row(s) have a problem. Fix them here, or submit: they will go to Roster_Failed.xlsx and the other rows will be saved.`;
                     $('#rosterSubmitResult').html(`<span class="text-danger font-weight-bold">${escapeHtml(message)}</span>`);
-
-                    if (showMessage) {
-                        Swal.fire({
-                            icon: 'warning',
-                            title: 'Duplicate Roster Entry',
-                            text: message,
-                            confirmButtonText: 'OK'
-                        });
-                    }
-
-                    return false;
-                }
-
-                if (!showMessage) {
+                } else {
                     $('#rosterSubmitResult').empty();
                 }
-
-                return true;
             }
 
             function getShiftOptions(selectedId, selectedText) {
@@ -1602,13 +1645,13 @@
                 const index = Number($(this).data('index'));
                 importedRosterRows[index].shiftId = $(this).val();
                 importedRosterRows[index].shiftText = $(this).find('option:selected').text().trim();
-                ValidateRosterImportDuplicates(false);
+                RefreshRosterImportStatus();
             });
 
             $(document).on('change', '.import-roster-date', function () {
                 const index = Number($(this).data('index'));
                 importedRosterRows[index].rosterDate = $(this).val();
-                ValidateRosterImportDuplicates(false);
+                RefreshRosterImportStatus();
             });
 
             $(document).on('click', '.roster-duplicate-marker', function () {
@@ -1684,49 +1727,61 @@
                 return response && (response.msg || response.message || response.Message) ? (response.msg || response.message || response.Message) : fallbackMessage;
             }
 
-        function renderRosterSubmitResult(response, submittedRowCount) {
-            const data = getRosterSubmitData(response);
+        function renderRosterSubmitResult(result) {
+            const failedCount = result.failedRows.length + result.unidentifiedFailedCount;
 
-            const totalRows = Number(data.totalRows || submittedRowCount || importedRosterRows.length || 0);
-            const successCount = Number(data.successCount || 0);
-            const failedCount = Number(data.failedCount || 0);
-            const message = getApiResponseMessage(response, '');
-
-            const downloadLink = failedCount > 0
+            const downloadLink = result.failedRows.length > 0
                 ? ' <a href="javascript:void(0)" onclick="DownloadRosterFailedRows()">Download failed rows</a>'
                 : '';
 
-            // 🔥 TOP MESSAGE (SUCCESS FIRST)
-            const topMessage = message
-                ? `<div style="color:green;font-weight:600;margin-bottom:5px;">
-                        ${escapeHtml(message)}
+            const topMessage = result.message
+                ? `<div style="color:${result.successCount > 0 ? 'green' : '#dc2626'};font-weight:600;margin-bottom:5px;">
+                        ${escapeHtml(result.message)}
                    </div>`
                 : '';
 
-            // 🔥 COUNT INFO
             const summary = `
-                Total: <strong>${totalRows}</strong> |
-                Success: <strong>${successCount}</strong> |
+                Total: <strong>${result.successCount + failedCount}</strong> |
+                Success: <strong>${result.successCount}</strong> |
                 Failed: <strong>${failedCount}</strong>
                 ${downloadLink}
             `;
 
-            // FINAL OUTPUT
             $('#rosterSubmitResult').html(topMessage + summary);
         }
 
+            // Same column names as the import file, so the failed Excel can be fixed and imported again.
+            function buildRosterFailedRow(row, reason) {
+                return {
+                    ExcelRow: row.excelRow || '',
+                    Proximity: row.importedProximityNo || '',
+                    Name: row.importedEmployeeName || row.empName || '',
+                    Shift: row.shiftText || row.shiftId || '',
+                    WeekendStatus: row.weekendStatus || '',
+                    RosterDate: row.rosterDate || row.rawRosterDate || '',
+                    FailedReason: reason || ''
+                };
+            }
+
             function mapRosterFailedRows(errors, submittedRows) {
                 return (errors || []).map(function (error) {
-                    const sourceRow = (submittedRows || importedRosterRows)[Number(error.rowIndex)] || {};
-                    return {
-                        RowIndex: error.rowIndex,
-                        EmployeeId: error.empId || sourceRow.empId || '',
-                        EmployeeCardNo: sourceRow.empCardNo || '',
-                        Name: sourceRow.empName || '',
-                        ShiftId: error.sftId || sourceRow.shiftId || '',
-                        RosterDate: error.rosterDate || sourceRow.rosterDate || '',
-                        ErrorMessage: error.errorMessage || ''
-                    };
+                    const errorDate = String(error.rosterDate || '').slice(0, 10);
+
+                    // Match on the row's values first; rowIndex is only a fallback.
+                    const sourceRow = submittedRows.find(function (row) {
+                        return String(row.empId) === String(error.empId) &&
+                            String(row.shiftId) === String(error.sftId) &&
+                            row.rosterDate === errorDate;
+                    }) || submittedRows[Number(error.rowIndex)];
+
+                    if (sourceRow) {
+                        return buildRosterFailedRow(sourceRow, error.errorMessage || 'Rejected by roster API');
+                    }
+
+                    return buildRosterFailedRow({
+                        shiftId: error.sftId,
+                        rosterDate: errorDate
+                    }, `${error.errorMessage || 'Rejected by roster API'} (EmpId: ${error.empId || 'unknown'})`);
                 });
             }
 
@@ -1749,48 +1804,14 @@
                         }).join(',');
                     });
                     const blob = new Blob([headers.join(',') + '\r\n' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-                    downloadBlob(blob, 'Roster_Failed_Rows.csv');
+                    downloadBlob(blob, 'Roster_Failed.csv');
                     return;
                 }
 
                 const worksheet = XLSX.utils.json_to_sheet(rosterFailedRows);
                 const workbook = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(workbook, worksheet, 'Failed Rows');
-                XLSX.writeFile(workbook, 'Roster_Failed_Rows.xlsx');
-            }
-
-            function downloadRosterMismatchRows(rows) {
-                const mismatchRows = (rows || []).map(function (row) {
-                    return {
-                        Proximity: row.importedProximityNo || row.importedEmployeeId || row.empCardNo || '',
-                        ApiProximity: row.apiProximityNo || '',
-                        Name: row.importedEmployeeName || row.empName || '',
-                        Shift: row.shiftText || row.shiftId || '',
-                        WeekendStatus: row.weekendStatus || '',
-                        RosterDate: row.rosterDate || '',
-                        MismatchReason: row.mismatchReason || 'Proximity not found in API response'
-                    };
-                });
-
-                if (!mismatchRows.length) {
-                    return;
-                }
-
-                if (typeof XLSX === 'undefined') {
-                    const headers = Object.keys(mismatchRows[0]);
-                    const csvRows = mismatchRows.map(function (row) {
-                        return headers.map(function (header) {
-                            return `"${String(row[header] || '').replace(/"/g, '""')}"`;
-                        }).join(',');
-                    });
-                    downloadBlob(new Blob([headers.join(',') + '\r\n' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' }), 'Roster_Mismatch.csv');
-                    return;
-                }
-
-                const worksheet = XLSX.utils.json_to_sheet(mismatchRows);
-                const workbook = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(workbook, worksheet, 'Roster Mismatch');
-                XLSX.writeFile(workbook, 'Roster_Mismatch.xlsx');
+                XLSX.utils.book_append_sheet(workbook, worksheet, 'Roster Failed');
+                XLSX.writeFile(workbook, 'Roster_Failed.xlsx');
             }
 
             function toRosterApiDate(dateText) {
@@ -1801,137 +1822,160 @@
                 return `${dateText}T00:00:00.000Z`;
             }
 
+            // Turns an API response into saved/failed counts for the rows that were sent.
+            function readRosterSubmitOutcome(response, submittedRows) {
+                const data = getRosterSubmitData(response);
+                const errors = Array.isArray(data.errors) ? data.errors : [];
+                const message = getApiResponseMessage(response, '');
+
+                if (Number(response && response.statusCode) >= 400 && !errors.length) {
+                    return getRosterAllFailedOutcome(message || 'Roster submit failed.', submittedRows);
+                }
+
+                const failedRows = mapRosterFailedRows(errors, submittedRows);
+                const failedCount = Math.max(failedRows.length, Number(data.failedCount || 0));
+                const hasSuccessCount = data.successCount !== undefined && data.successCount !== null;
+
+                return {
+                    message: message,
+                    failedRows: failedRows,
+                    successCount: hasSuccessCount ? Number(data.successCount) : submittedRows.length - failedCount,
+                    unidentifiedFailedCount: failedCount - failedRows.length
+                };
+            }
+
+            function getRosterAllFailedOutcome(message, submittedRows) {
+                return {
+                    message: message,
+                    failedRows: submittedRows.map(function (row) {
+                        return buildRosterFailedRow(row, message);
+                    }),
+                    successCount: 0,
+                    unidentifiedFailedCount: 0
+                };
+            }
+
+            // Every import ends here: the file is done, and the failed rows are fixed through Roster_Failed.xlsx.
+            function finishRosterImport(result) {
+                const failedCount = result.failedRows.length + result.unidentifiedFailedCount;
+                rosterFailedRows = result.failedRows;
+
+                if (failedCount === 0) {
+                    CloseRosterImportModal();
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success',
+                        text: result.message || `${result.successCount} roster row(s) saved successfully.`,
+                        confirmButtonText: 'OK'
+                    });
+                    return;
+                }
+
+                // Clear the preview so saved rows cannot be submitted a second time.
+                importedRosterRows = [];
+                rosterProximityMismatchRows = [];
+                BindRosterImportTable(importedRosterRows);
+                $('#rosterImportSummary').empty();
+                renderRosterSubmitResult(result);
+
+                if (result.failedRows.length) {
+                    DownloadRosterFailedRows();
+                }
+
+                const unidentifiedText = result.unidentifiedFailedCount
+                    ? ` The API did not give details for ${result.unidentifiedFailedCount} failed row(s), so they are not in the file.`
+                    : '';
+                const fileText = result.failedRows.length ? ' Roster_Failed.xlsx has been downloaded: fix the rows and import that file again.' : '';
+
+                Swal.fire({
+                    icon: result.successCount > 0 ? 'warning' : 'error',
+                    title: result.successCount > 0 ? 'Partially Saved' : 'Roster Not Saved',
+                    text: `Saved: ${result.successCount}, Failed: ${failedCount}.${fileText}${unidentifiedText}`,
+                    confirmButtonText: 'OK'
+                });
+            }
+
             function SubmitImportedRoster() {
-                if (importedRosterRows.length === 0) {
-                    if (rosterProximityMismatchRows.length) {
-                        downloadRosterMismatchRows(rosterProximityMismatchRows);
-                    }
+                if (importedRosterRows.length === 0 && rosterProximityMismatchRows.length === 0) {
                     Swal.fire({
                         icon: 'warning',
                         title: 'No Data',
-                        text: rosterProximityMismatchRows.length ? 'No proximity-matched roster data was found. Roster_Mismatch.xlsx has been downloaded.' : 'There is no imported roster data to submit.',
+                        text: 'There is no imported roster data to submit.',
                         confirmButtonText: 'OK'
                     });
                     return;
                 }
 
-                const rowsWithoutShift = importedRosterRows.filter(function (row) {
-                    const shiftId = String(row.shiftId || '').trim();
-                    return !shiftId || shiftId.toLowerCase() === 'null' || isNaN(Number(shiftId));
-                }).map(function (row) {
-                    return Object.assign({}, row, { mismatchReason: 'Shift ID is missing or invalid' });
+                // Read weekend status from the modal so any edit there is saved or kept in the failed Excel.
+                importedRosterRows.forEach(function (row) {
+                    row.weekendStatus = String($(`.import-weekend-status[data-index="${row.tableIndex}"]`).val() || '').trim();
                 });
-                const matchedEmployees = importedRosterRows.filter(function (row) {
-                    const shiftId = String(row.shiftId || '').trim();
-                    return row.empId && shiftId && shiftId.toLowerCase() !== 'null' && !isNaN(Number(shiftId));
+
+                const issues = getRosterImportIssues();
+                const validRows = [];
+                const failedRows = rosterProximityMismatchRows.map(function (row) {
+                    return buildRosterFailedRow(row, row.mismatchReason);
                 });
-                const excludedRows = rosterProximityMismatchRows.concat(rowsWithoutShift);
 
-                if (!matchedEmployees.length) {
-                    // Rows with unmatched proximity or a null/invalid SftId are never sent to the API.
-                    downloadRosterMismatchRows(excludedRows);
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'No Valid Rows',
-                        text: 'No proximity-matched row with a valid Shift ID is available. Roster_Mismatch.xlsx has been downloaded.',
-                        confirmButtonText: 'OK'
-                    });
-                    return;
-                }
-
-                const matchedDuplicateKeys = {};
-                const hasMatchedDuplicates = matchedEmployees.some(function (row) {
-                    const key = getRosterDuplicateKey(row);
-                    if (!key) {
-                        return false;
+                importedRosterRows.forEach(function (row, index) {
+                    if (issues[index]) {
+                        failedRows.push(buildRosterFailedRow(row, issues[index].reason));
+                    } else {
+                        validRows.push(row);
                     }
-                    if (matchedDuplicateKeys[key]) {
-                        return true;
-                    }
-                    matchedDuplicateKeys[key] = true;
-                    return false;
                 });
-                if (hasMatchedDuplicates) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Duplicate Roster Entry',
-                        text: 'Duplicate Employee, Shift and Roster Date entry found. Please correct duplicate matched rows before submitting.',
-                        confirmButtonText: 'OK'
+
+                if (!validRows.length) {
+                    finishRosterImport({
+                        message: 'No valid row to save.',
+                        failedRows: failedRows,
+                        successCount: 0,
+                        unidentifiedFailedCount: 0
                     });
                     return;
                 }
 
-                rosterFailedRows = [];
-                $('#rosterSubmitResult').empty();
-
-                const payload = matchedEmployees.map(function (row) {
-                    const matchedShift = rosterShiftList.find(function (shift) {
-                        return String(shift.id) === String(row.shiftId);
-                    });
-                    const submittedShift = matchedShift ? Number(matchedShift.id) : Number(row.shiftId);
-                    const weekendStatusValue = String($(`.import-weekend-status[data-index="${row.tableIndex}"]`).val() || '').trim() || null;
-
+                const payload = validRows.map(function (row) {
                     // Keep this payload aligned with the singleRosterCreate API contract.
                     return {
                         empId: String(row.empId || ''),
-                        sftId: submittedShift,
+                        sftId: Number(row.shiftId),
                         dptId: String(row.dptId || ''),
                         perSftId: String(row.perSftid || row.perSftId || ''),
                         gId: String(row.gId || ''),
                         dsgId: String(row.dsgId || ''),
                         rosterDate: toRosterApiDate(row.rosterDate),
                         companyId: String(CompanyID || ''),
-                        // Read the value from the modal so any edit made there is submitted.
-                        weekendStatus: weekendStatusValue
+                        weekendStatus: row.weekendStatus || null
                     };
                 });
-
-                if (excludedRows.length) {
-                    $('#rosterSubmitResult').html(`<span class="text-warning font-weight-bold">${excludedRows.length} mismatched/invalid row(s) were excluded. Submitting ${matchedEmployees.length} matched row(s).</span>`);
-                }
 
                 $('#btnSubmitImportedRoster').prop('disabled', true).text('Submitting...');
                 $('.loaderDaily').show();
                 $('.loaderparent').css('opacity', '0.5');
 
+                const finishWithOutcome = function (outcome) {
+                    finishRosterImport(Object.assign({}, outcome, {
+                        failedRows: failedRows.concat(outcome.failedRows)
+                    }));
+                };
+
                 postSingleRosterCreate(payload)
                     .then(function (response) {
-                        const data = getRosterSubmitData(response);
-                        const failedCount = Number(data.failedCount || 0);
-                        const responseMessage = getApiResponseMessage(response, 'Roster submit completed.');
-                        rosterFailedRows = mapRosterFailedRows(data.errors, matchedEmployees);
-                        renderRosterSubmitResult(response, matchedEmployees.length);
-
-                        Swal.fire({
-                            icon: failedCount > 0 ? 'warning' : 'success',
-                            title: failedCount > 0 ? 'Roster Submit Response' : 'Success',
-                            text: responseMessage,
-                            confirmButtonText: 'OK'
-                        });
-
-                        if (failedCount === 0) {
-                            CloseRosterImportModal();
-                            $('#rosterExcelFile').val('');
-                            $('#rosterSelectedFileName').text('No file selected');
-                            importedRosterRows = [];
-                        }
-                    })
-                    .catch(function (error) {
+                        finishWithOutcome(readRosterSubmitOutcome(response, validRows));
+                    }, function (error) {
                         console.error('Imported roster submit error:', error);
-                        const message = error && error.message ? error.message : 'Roster submit failed.';
-                        $('#rosterSubmitResult').html(`<span class="text-danger font-weight-bold">${escapeHtml(message)}</span>`);
-                        Swal.fire({
-                            icon: 'error',
-                            title: error && error.status === 400 ? 'Invalid Roster Request' : 'Roster Submit Failed',
-                            text: message,
-                            confirmButtonText: 'OK'
-                        });
+                        const errorResponse = error && error.response;
+                        if (errorResponse && Array.isArray(getRosterSubmitData(errorResponse).errors)) {
+                            finishWithOutcome(readRosterSubmitOutcome(errorResponse, validRows));
+                            return;
+                        }
+
+                        // No per-row detail from the API: nothing is confirmed saved, so report every sent row.
+                        const message = (error && error.message) || (typeof error === 'string' && error) || 'Roster submit failed.';
+                        finishWithOutcome(getRosterAllFailedOutcome(message, validRows));
                     })
                     .finally(function () {
-                        // Download one log after the submit attempt, even if the roster API reports an error.
-                        if (excludedRows.length) {
-                            downloadRosterMismatchRows(excludedRows);
-                        }
                         $('#btnSubmitImportedRoster').prop('disabled', false).text('Submit');
                         $('.loaderDaily').hide();
                         $('.loaderparent').css('opacity', '1');

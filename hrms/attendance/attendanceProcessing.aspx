@@ -588,7 +588,6 @@
 
 
 
-        let pollingInterval;
         //function AttendanceProcess() {
         //    const startDate = $('#txtStartDate').val();
         //    const endDate = $('#txtEndDate').val();
@@ -801,9 +800,38 @@
         //    });
         //}
 
-        function AttendanceProcess() {
-            const startDate = $('#txtStartDate').val();
-            const endDate = $('#txtEndDate').val();
+        // yyyy-MM-dd for every day from startDate to endDate, inclusive
+        function getProcessDates(startDate, endDate) {
+            const dates = [];
+            if (!startDate || !endDate) return dates;
+            const startParts = startDate.split('-').map(Number);
+            const endParts = endDate.split('-').map(Number);
+            const current = new Date(startParts[0], startParts[1] - 1, startParts[2]);
+            const last = new Date(endParts[0], endParts[1] - 1, endParts[2]);
+            while (current <= last) {
+                dates.push(formatDate(current));
+                current.setDate(current.getDate() + 1);
+            }
+            return dates;
+        }
+
+        function showAttendanceResult(rows, missingData) {
+            bindAttdTableData(rows);
+            $('#attendanceContainer').show();
+            sessionStorage.setItem('__MessingRosterData__', JSON.stringify(missingData));
+            const totalMessing = missingData.length;
+            $('#totalMessingRoster').text('Messing Roster ' + '(' + totalMessing + ')');
+
+            if (totalMessing === 0) {
+                $('#totalMessingRoster').hide();
+            } else {
+                $('#totalMessingRoster').show();
+            }
+        }
+
+        // One request per day: the live API is behind Cloudflare, which cuts any request
+        // longer than 100 seconds with a 524, so a long range cannot go in one request.
+        async function AttendanceProcess() {
             const employeeQuery = JSON.stringify(Array.from(selectedEmployeeIds));
 
             if (!selectedEmployeeIds || selectedEmployeeIds.size === 0) {
@@ -816,53 +844,71 @@
                 return;
             }
 
+            const dates = getProcessDates($('#txtStartDate').val(), $('#txtEndDate').val());
+            if (dates.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Invalid Date Range',
+                    text: 'End Date cannot be before Start Date.',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
+            $('#btnProcessing').prop('disabled', true);
             $('#progress-section').show();
             $('#progress-bar').css('width', '0%').text('0%');
 
-            pollingInterval = setInterval(fetchProgress, 500);
+            let rows = [];
+            let missingData = [];
+            let completedDays = 0;
 
-            ApiCallPostAttendProcess(
-                PostAttendanceProcessURL,
-                token,
-                'AttFile',
-                CompanyID,
-                startDate,
-                endDate,
-                employeeQuery
-            )
-                .then(response => {
-                    if (response.statusCode === 200) {
-                        console.log('Attendance processing started...');
-                        bindAttdTableData(response.data);
-                        $('#progress-section').hide();
-                        $('#attendanceContainer').show();
-                       console.log('Missing Data', response.missingData);
-                        sessionStorage.setItem('__MessingRosterData__', JSON.stringify(response.missingData));
-                        const totalMessing = response.missingData?.length || 0;
-                        console.log('Total Missing Data:', totalMessing);
-                        $('#totalMessingRoster').text('Messing Roster ' + '('+ totalMessing+ ')');
-
-                        if (totalMessing === 0) {
-                            $('#totalMessingRoster').hide();
-                        } else {
-                            $('#totalMessingRoster').show();
-                        }
-                        selectedEmployeeIds.clear();
-                        $('#selectAllEmployee').prop('checked', false);
-                        $('.EmployeerowCheckbox').prop('checked', false);
-                    } else {
-                        console.error('API Error:', response.message);
-                        $('.footable-loader').hide();
-                        $('#progress-section').hide();
-                       
+            try {
+                for (const date of dates) {
+                    const response = await ApiCallPostAttendProcess(
+                        PostAttendanceProcessURL,
+                        token,
+                        'AttFile',
+                        CompanyID,
+                        date,
+                        date,
+                        employeeQuery
+                    );
+                    if (response.statusCode !== 200) {
+                        throw { message: response.message };
                     }
-                })
-                .catch(error => {
-                    console.error('Network Error:', error);
-                    $('.footable-loader').hide();
-                    $('#progress-section').hide();
-                
+
+                    rows = rows.concat(response.data || []);
+                    missingData = missingData.concat(response.missingData || []);
+                    completedDays++;
+
+                    const percent = Math.round(completedDays * 100 / dates.length);
+                    $('#progress-bar').css('width', percent + '%').text(`${percent}% (${completedDays}/${dates.length} days)`);
+                }
+
+                showAttendanceResult(rows, missingData);
+                selectedEmployeeIds.clear();
+                $('#selectAllEmployee').prop('checked', false);
+                $('.EmployeerowCheckbox').prop('checked', false);
+            } catch (error) {
+                console.error('Attendance process error:', error);
+                // Selection is kept so the user can process the remaining days again.
+                if (completedDays > 0) {
+                    showAttendanceResult(rows, missingData);
+                }
+                const failedDate = dates[completedDays];
+                const detail = (error && error.message) || 'The server did not respond in time.';
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Attendance Process Stopped',
+                    text: `Stopped at ${failedDate}. ${completedDays} of ${dates.length} day(s) completed. ${detail} Please process from ${failedDate} again.`,
+                    confirmButtonText: 'OK'
                 });
+            } finally {
+                $('.footable-loader').hide();
+                $('#progress-section').hide();
+                $('#btnProcessing').prop('disabled', false);
+            }
         }
 
         function ApiCallPostAttendProcess(apiUrl, token, fileInputId, companyId, fromDate, toDate, empIds) {
@@ -896,31 +942,10 @@
                     error: function (xhr, status, error) {
                          console.log("Error Message for attendance proccess: ",xhr)
                          console.log("Error Message for attendance proccess",error)
-                        Swal.fire({
-
-                            icon: 'warning',
-                            title: 'Almost There!',
-                            // server message first, e.g. no permission on a selected employee
-                            text: (xhr.responseJSON && xhr.responseJSON.message) || 'Some issues occurred while processing attendance. Please retry or contact support if needed.',
-                            confirmButtonText: 'OK'
-                        });
-
-
-                        reject(error);
+                        // server message first, e.g. no permission on a selected employee
+                        reject({ message: xhr.responseJSON && xhr.responseJSON.message, status: xhr.status });
                     }
                 });
-            });
-        }
-
-
-        function fetchProgress() {
-            $.get(`${rootUrl}/api/AttendanceProgress/getprogress`, function (data) {
-                $('#progress-bar').css('width', data.percent + '%').text(data.percent + '%');
-                if (data.isCompleted) {
-                    clearInterval(pollingInterval);
-                    $('.footable-loader').hide();
-
-                }
             });
         }
 

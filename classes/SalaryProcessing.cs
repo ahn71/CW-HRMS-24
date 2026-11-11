@@ -15,6 +15,8 @@ namespace SigmaERP.classes
         DataTable dt;
         DataTable extraAttSummarydt = new DataTable();
         SalaryRecord salaryRecord;
+        // employees saved by the last processing call
+        public int ProcessedCount { get; private set; }
         public string GetEmpIdString(DataTable dtEmployees)
         {
             if (dtEmployees == null || dtEmployees.Rows.Count == 0)
@@ -100,7 +102,7 @@ namespace SigmaERP.classes
                     foreach (DataRow r in dtMonthInfo.Rows)
                     {
                         string key = r["EmpTypeId"].ToString();
-                        if (key == "")
+                        if (key == "" || key=="0")
                             defaultMonthInfo = r;
                         else if (!monthInfoByEmpType.ContainsKey(key))
                             monthInfoByEmpType.Add(key, r);
@@ -247,9 +249,10 @@ namespace SigmaERP.classes
                     }
                     catch (Exception ex)
                         {
+                            errorData += "," + employee["EmpId"].ToString();
                             continue;
                         }
-                    //getting Attendance Status (Leave,Absent,Present,Late) 
+                    //getting Attendance Status (Leave,Absent,Present,Late)
                     if(generateFor == "regular")
                             salaryRecord = getAttendanceStatus(salaryRecord);
                     else
@@ -352,7 +355,7 @@ namespace SigmaERP.classes
                         {
                             if (saveSalaryComplaince(salaryRecord))
                             {
-
+                                ProcessedCount++;
                             }
                             else
                             {
@@ -364,7 +367,7 @@ namespace SigmaERP.classes
                         {
                             if (saveSalary(salaryRecord))
                             {
-                                //  countSuccess++;
+                                ProcessedCount++;
 
                                 if (salaryRecord.ProvidentFund > 0)
                                     savePFRecord(salaryRecord.EmpId, salaryRecord.ToDate.ToString("yyyy-MM") + "-01", salaryRecord.ProvidentFund);
@@ -447,6 +450,7 @@ namespace SigmaERP.classes
                         noticeDay = int.Parse(employee["DeductionDaysNoticePay"].ToString());
 
                         InsertPayrollFinalSettlement(employee["EmpId"].ToString(), employee["EmpTypeId"].ToString(), employee["EmpName"].ToString(), Convert.ToInt32(employee["DsgId"]), Convert.ToInt32(employee["DptId"]), employee["EmpCardNo"].ToString(), employee["EmpSeparationId"].ToString(), Convert.ToDateTime(employee["EmpJoiningDate"]), Convert.ToDateTime(employee["EffectiveDate"]), Convert.ToInt32(employee["SalaryCount"]), Convert.ToSingle(employee["BasicSalary"]), Convert.ToSingle(employee["HouseRent"]), Convert.ToSingle(employee["MedicalAllownce"]), Convert.ToSingle(employee["FoodAllownce"]), Convert.ToSingle(employee["ConvenceAllownce"]), Convert.ToSingle(employee["EmpPresentSalary"]), employee["CompanyId"].ToString(), SelectedDate, _stampDeduct, noticeDay, dtearnLeavePolicy);
+                        ProcessedCount++;
                     }
 
                 }
@@ -793,25 +797,26 @@ namespace SigmaERP.classes
 
         private SalaryRecord getNetPayableCalculation(SalaryRecord salaryRecord,bool ckbAdvanceDeduction,string AbsentDeduction)
         {
-            if(salaryRecord.AbsentDay>0)
-                salaryRecord.AbsentDeduction = getAbsentDeduction(salaryRecord,AbsentDeduction, salaryRecord.AbsentDay);
+            if (salaryRecord.AbsentDay > 0)
+                salaryRecord.AbsentDeduction = getAbsentDeduction(salaryRecord, AbsentDeduction, salaryRecord.AbsentDay);
             //string deductFrom = getAbsentDeduction(AbsentDeduction, salaryRecord.AbsentDay);
             //double amount = 0;
             //if (deductFrom == "Basic")
             //{
-            //    amount= Round(salaryRecord.BasicSalary / 30 * salaryRecord.AbsentDay);
+            //    amount = Round(salaryRecord.BasicSalary / 30 * salaryRecord.AbsentDay);
             //}
             //else
             //{
             //    amount = Round(salaryRecord.EmpPresentSalary / salaryRecord.DaysInMonth * salaryRecord.AbsentDay);
             //}
-          
+
 
 
             // Absent Deduction
-           //salaryRecord.AbsentDeduction =Round(salaryRecord.BasicSalary / 30 * salaryRecord.AbsentDay); //Always 30 days in month count for Absent Diduction at RSS
-            /*salaryRecord.AbsentDeduction =Round(salaryRecord.EmpPresentSalary / 30 * salaryRecord.AbsentDay);*/ //static for Mollah Fashion
-            
+            //salaryRecord.AbsentDeduction =Round(salaryRecord.BasicSalary / 30 * salaryRecord.AbsentDay); //Always 30 days in month count for Absent Diduction at RSS
+            //if (salaryRecord.AbsentDay > 0)
+            //    salaryRecord.AbsentDeduction =Round(salaryRecord.EmpPresentSalary / 30 * salaryRecord.AbsentDay); //static for Mollah Fashion
+
             double totalDeductions = salaryRecord.LateFine + salaryRecord.AbsentDeduction + salaryRecord.AdvanceDeduction + salaryRecord.ProvidentFund + salaryRecord.ProfitTax + salaryRecord.OthersDeduction;
             //Payable
             salaryRecord.Payable = Round(salaryRecord.EmpNetGross- totalDeductions);

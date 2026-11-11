@@ -6,6 +6,45 @@
     <link href="../style/list_checkbox_style.css" rel="stylesheet" />
     <script src="../scripts/jquery-1.8.2.js"></script>
     <script type="text/javascript">
+        var empSearchTerm = '';
+        function getEmployeeRows() {
+            var rows = document.querySelectorAll('#empListTableWrap tr');
+            return Array.prototype.filter.call(rows, function (row) {
+                return row.querySelector('td') !== null;
+            });
+        }
+        function filterEmployeeTable() {
+            var input = document.getElementById('txtEmpSearch');
+            var count = document.getElementById('lblEmpSearchCount');
+            if (!input) return;
+            empSearchTerm = input.value;
+            var term = empSearchTerm.trim().toLowerCase();
+            var rows = getEmployeeRows();
+            var visible = 0;
+            rows.forEach(function (row) {
+                var isMatch = term === '' || row.textContent.toLowerCase().indexOf(term) !== -1;
+                row.style.display = isMatch ? '' : 'none';
+                if (isMatch) visible++;
+            });
+            count.textContent = term === '' ? '' : visible + ' of ' + rows.length + ' employees';
+        }
+        // Submit acts on every checked row, so rows hidden by the search must not stay checked.
+        function uncheckHiddenEmployees() {
+            getEmployeeRows().forEach(function (row) {
+                if (row.style.display === 'none') {
+                    var checkbox = row.querySelector('input[type=checkbox]');
+                    if (checkbox) checkbox.checked = false;
+                }
+            });
+        }
+        // The search box is re-rendered by the UpdatePanel, so restore it after each partial postback.
+        window.addEventListener('load', function () {
+            Sys.WebForms.PageRequestManager.getInstance().add_endRequest(function () {
+                var input = document.getElementById('txtEmpSearch');
+                if (input) input.value = empSearchTerm;
+                filterEmployeeTable();
+            });
+        });
         var oldgridcolor;
         function SetMouseOver(element) {
             oldgridcolor = element.style.backgroundColor;
@@ -226,6 +265,11 @@
                 <div>
                     <asp:RadioButtonList runat="server" ID="rblEmpType" AutoPostBack="true" RepeatDirection="Horizontal" OnSelectedIndexChanged="rblEmpType_SelectedIndexChanged" >
                                 </asp:RadioButtonList>
+                    <div style="margin:8px 0;">
+                        <input type="text" id="txtEmpSearch" class="form-control" style="display:inline-block;width:300px;" placeholder="Search any column..." autocomplete="off" oninput="filterEmployeeTable();" onkeydown="return event.keyCode !== 13;" />
+                        <span id="lblEmpSearchCount" style="margin-left:10px;"></span>
+                    </div>
+                    <div id="empListTableWrap">
                     <asp:GridView ID="gvEmployeeList" runat="server"  Width="100%" AutoGenerateColumns="False" DataKeyNames="EmpId,Authority" OnRowCommand="gvEmployeeList_RowCommand" OnRowDataBound="gvEmployeeList_RowDataBound">
 <HeaderStyle BackColor="#0057AE" Font-Bold="True" Font-Size="14px" ForeColor="White" Height="28px"></HeaderStyle>  
                          <Columns>
@@ -267,8 +311,9 @@
                             </asp:TemplateField>
                         </Columns>
                     </asp:GridView>
+                    </div>
                     <div class="pull-right" style="padding:10px 0">
-                       <asp:Button runat="server" ID="btnSubmit" Text="Submit" ClientIDMode="Static" CssClass="btn btn-success"  OnClick="btnSubmit_Click" />
+                       <asp:Button runat="server" ID="btnSubmit" Text="Submit" ClientIDMode="Static" CssClass="btn btn-success" OnClientClick="uncheckHiddenEmployees();" OnClick="btnSubmit_Click" />
                    </div>
                 </div> 
   <br />

@@ -14,7 +14,7 @@
                         <div class="asset-hero__icon"><i class="fas fa-boxes"></i></div>
                         <div>
                             <h4 class="asset-hero__title">Asset Item Setup</h4>
-                            <p class="asset-hero__subtitle">Manage the catalog of asset items &mdash; category, brand, model &amp; unit</p>
+                            <p class="asset-hero__subtitle">Manage the catalog of asset items &mdash; name, brand, model, status &amp; description</p>
                         </div>
                     </div>
                     <button type="button" id="btnToggleForm" class="btn-asset-toggle" onclick="ToggleForm();">
@@ -36,27 +36,12 @@
                             <span class="text-danger" id="txtItemNameError"></span>
                         </div>
                         <div class="col-lg-4 col-md-6">
-                            <label class="form-label">Category</label>
-                            <input type="text" id="txtCategory" class="form-control" placeholder="e.g. Electronics" list="dlCategory" />
-                            <datalist id="dlCategory">
-                                <option value="Electronics"></option>
-                                <option value="Furniture"></option>
-                                <option value="Vehicle"></option>
-                                <option value="Tools"></option>
-                                <option value="Office Equipment"></option>
-                            </datalist>
-                        </div>
-                        <div class="col-lg-4 col-md-6">
                             <label class="form-label">Brand</label>
                             <input type="text" id="txtBrand" class="form-control" placeholder="e.g. Dell" />
                         </div>
                         <div class="col-lg-4 col-md-6">
                             <label class="form-label">Model</label>
-                            <input type="text" id="txtModel" class="form-control" placeholder="e.g. Latitude 5420" />
-                        </div>
-                        <div class="col-lg-4 col-md-6">
-                            <label class="form-label">Unit</label>
-                            <input type="text" id="txtUnit" class="form-control" placeholder="e.g. Pcs" />
+                            <input type="text" id="txtModel" class="form-control" placeholder="e.g. Latitude 5440" />
                         </div>
                         <div class="col-lg-4 col-md-6">
                             <label class="form-label">Status</label>
@@ -146,10 +131,8 @@
             var payload = {
                 companyId: CompanyID,
                 itemName: itemName,
-                category: $('#txtCategory').val().trim(),
                 brand: $('#txtBrand').val().trim(),
                 model: $('#txtModel').val().trim(),
-                unit: $('#txtUnit').val().trim(),
                 description: $('#txtDescription').val().trim(),
                 isActive: $('#chkIsActive').is(':checked')
             };
@@ -178,10 +161,8 @@
         function ClearItemForm() {
             $('#hdnItemId').val('');
             $('#txtItemName').val('');
-            $('#txtCategory').val('');
             $('#txtBrand').val('');
             $('#txtModel').val('');
-            $('#txtUnit').val('');
             $('#txtDescription').val('');
             $('#chkIsActive').prop('checked', true);
             $('#formTitle').text('Add Asset Item');
@@ -223,10 +204,9 @@
             var columns = [
                 { name: 'serialNo', title: 'SL', breakpoints: 'xs sm', type: 'number', className: 'userDatatable-content' },
                 { name: 'itemName', title: 'Item Name', className: 'userDatatable-content' },
-                { name: 'category', title: 'Category', className: 'userDatatable-content' },
                 { name: 'brand', title: 'Brand', className: 'userDatatable-content' },
-                { name: 'model', title: 'Model', className: 'userDatatable-content' },
-                { name: 'unit', title: 'Unit', className: 'userDatatable-content' },
+                { name: 'model', title: 'Model', breakpoints: 'xs', className: 'userDatatable-content' },
+                { name: 'description', title: 'Description', breakpoints: 'xs sm', className: 'userDatatable-content' },
                 { name: 'statusBadge', title: 'Status', type: 'html', className: 'userDatatable-content' },
                 { name: 'action', title: 'Action', sortable: false, filterable: false, type: 'html', className: 'userDatatable-content' }
             ];
@@ -256,10 +236,8 @@
                 if (!item) return;
                 $('#hdnItemId').val(id);
                 $('#txtItemName').val(item.itemName);
-                $('#txtCategory').val(item.category);
                 $('#txtBrand').val(item.brand);
-                $('#txtModel').val(item.model);
-                $('#txtUnit').val(item.unit);
+                $('#txtModel').val(item.model || '');
                 $('#txtDescription').val(item.description);
                 $('#chkIsActive').prop('checked', !!item.isActive);
                 $('#formTitle').text('Edit Asset Item');

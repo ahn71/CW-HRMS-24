@@ -410,11 +410,11 @@ namespace SigmaERP.attendance
                     lblMessage.InnerText = "warning->Please select month.";
                     txtMonthName.Focus(); return false;
                 }
-                if (ddlEmpType.SelectedValue == "0")
-                {
-                    lblMessage.InnerText = "warning->Please select employee type.";
-                    ddlEmpType.Focus(); return false;
-                }
+                //if (ddlEmpType.SelectedValue == "0")
+                //{
+                //    lblMessage.InnerText = "warning->Please select employee type.";
+                //    ddlEmpType.Focus(); return false;
+                //}
 
                 if (txtFromDate.Text.Trim().Length < 10)
                 {
@@ -460,7 +460,7 @@ namespace SigmaERP.attendance
                 }
                 return true;
             }
-            catch { return false; }
+            catch(Exception ex) { return false; }
         }
 
         private void MonthSetupCalculation()

@@ -150,6 +150,27 @@
     line-height: 21px;
     /* padding: 7px; */
 }
+
+        /* Mega menu that wraps its columns and stays inside the screen (Asset menu) */
+        .hexadash-top-menu > ul > li .megaMenu-wrapper.megaMenu-fit {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            width: 940px;
+            max-width: calc(100vw - 32px);
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
+            padding: 5px 4px 12px;
+            transition: opacity 0.4s, visibility 0.4s;
+        }
+        .hexadash-top-menu > ul > li .megaMenu-wrapper.megaMenu-fit > li {
+            width: auto;
+            min-width: 0;
+        }
+        /* narrower drop-downs for menus with one or two columns (Gate Pass, Report) */
+        .hexadash-top-menu > ul > li .megaMenu-wrapper.megaMenu-fit.fit-1 { width: 260px; }
+        .hexadash-top-menu > ul > li .megaMenu-wrapper.megaMenu-fit.fit-2 { width: 500px; }
+        /* Asset menu: three groups side by side (Asset / Gate Pass / Report) */
+        .hexadash-top-menu > ul > li .megaMenu-wrapper.megaMenu-fit.fit-3 { width: 760px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
     </style>
  
 
@@ -558,146 +579,88 @@
                             </li>
                             <% } %>
 
-                            <% if (IsRouteExists("asset"))
+                            <%-- ===================== Asset (one menu, three groups: Asset / Gate Pass / Report) ===================== --%>
+                            <% if (IsRouteExists("asset/list") || IsRouteExists("asset/item-setup") || IsRouteExists("asset/supplier-service-center") ||
+                                   IsRouteExists("asset/assignment") || IsRouteExists("asset/recognition-approval") || IsRouteExists("asset/service") ||
+                                   IsRouteExists("asset/request") || IsRouteExists("asset/request-approval") || IsRouteExists("asset/my-assets") ||
+                                   IsRouteExists("asset/gatepass-entry") || IsRouteExists("asset/gatepass-approval") || IsRouteExists("asset/gatepass-gate") || IsRouteExists("asset/gatepass-history") ||
+                                   IsRouteExists("asset/report"))
                                 { %>
                             <li class="mega-item has-subMenu">
                                 <a href="#" class="">Asset</a>
-                                <ul class="megaMenu-wrapper megaMenu-md">
-                                    <% if (IsRouteExists("asset/list") || IsRouteExists("asset/item-setup"))
+                                <ul class="megaMenu-wrapper megaMenu-md megaMenu-fit fit-3">
+                                    <% if (IsRouteExists("asset/list") || IsRouteExists("asset/item-setup") || IsRouteExists("asset/supplier-service-center") ||
+                                           IsRouteExists("asset/assignment") || IsRouteExists("asset/recognition-approval") || IsRouteExists("asset/service") ||
+                                           IsRouteExists("asset/request") || IsRouteExists("asset/request-approval") || IsRouteExists("asset/my-assets"))
                                         { %>
                                     <li class="bordered">
                                         <span class="mega-title">Asset</span>
                                         <ul>
-                                            <% if (IsRouteExists("asset/list"))
-                                                { %>
-                                            <li class="l_sidebar">
-                                                <a href="/hrms/asset/list" class="">
-                                                    <span class="menu-text">Asset List</span>
-                                                </a>
-                                            </li>
+                                            <% if (IsRouteExists("asset/list")) { %>
+                                            <li class="l_sidebar"><a href="/hrms/asset/list"><span class="menu-text">Asset List</span></a></li>
                                             <% } %>
-
-                                            <% if (IsRouteExists("asset/item-setup"))
-                                                { %>
-                                            <li class="l_sidebar">
-                                                <a href="/hrms/asset/item-setup" class="">
-                                                    <span class="menu-text">Asset Item Setup</span>
-                                                </a>
-                                            </li>
+                                            <% if (IsRouteExists("asset/item-setup")) { %>
+                                            <li class="l_sidebar"><a href="/hrms/asset/item-setup"><span class="menu-text">Asset Item Setup</span></a></li>
+                                            <% } %>
+                                            <% if (IsRouteExists("asset/supplier-service-center")) { %>
+                                            <li class="l_sidebar"><a href="/hrms/asset/supplier-service-center"><span class="menu-text">Supplier &amp; Service Center</span></a></li>
+                                            <% } %>
+                                            <% if (IsRouteExists("asset/assignment")) { %>
+                                            <li class="l_sidebar"><a href="/hrms/asset/assignment"><span class="menu-text">Assign / Receive / Return</span></a></li>
+                                            <% } %>
+                                            <% if (IsRouteExists("asset/service")) { %>
+                                            <li class="l_sidebar"><a href="/hrms/asset/service"><span class="menu-text">Service / Repair</span></a></li>
+                                            <% } %>
+                                            <% if (IsRouteExists("asset/request")) { %>
+                                            <li class="l_sidebar"><a href="/hrms/asset/request"><span class="menu-text">Request Asset</span></a></li>
+                                            <% } %>
+                                            <% if (IsRouteExists("asset/request-approval")) { %>
+                                            <li class="l_sidebar"><a href="/hrms/asset/request-approval"><span class="menu-text">Request Approval</span></a></li>
+                                            <% } %>
+                                            <% if (IsRouteExists("asset/my-assets")) { %>
+                                            <li class="l_sidebar"><a href="/hrms/asset/my-assets"><span class="menu-text">Asset Receive</span></a></li>
                                             <% } %>
                                         </ul>
                                     </li>
-                                    <%} %>
+                                    <% } %>
 
-                                    <% if (IsRouteExists("asset/assignment"))
-                                        { %>
-                                    <li class="bordered">
-                                        <span class="mega-title">Asset Assignment</span>
-                                        <ul>
-                                            <li class="l_sidebar">
-                                                <a href="/hrms/asset/assignment" class="">
-                                                    <span class="menu-text">Assign / Receive / Return</span>
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </li>
-                                    <%} %>
-
-                                    <% if (IsRouteExists("asset/service"))
-                                        { %>
-                                    <li class="bordered">
-                                        <span class="mega-title">Asset Service</span>
-                                        <ul>
-                                            <li class="l_sidebar">
-                                                <a href="/hrms/asset/service" class="">
-                                                    <span class="menu-text">Service / Repair</span>
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </li>
-                                    <%} %>
-
-                                    <% if (IsRouteExists("asset/report"))
-                                        { %>
-                                    <li class="bordered">
-                                        <span class="mega-title">Asset Reports</span>
-                                        <ul>
-                                            <li class="l_sidebar">
-                                                <a href="/hrms/asset/report" class="">
-                                                    <span class="menu-text">In-Servicing Report</span>
-                                                </a>
-                                            </li>
-                                            <li class="l_sidebar">
-                                                <a href="/hrms/asset/report#replace" class="">
-                                                    <span class="menu-text">Replacement Report</span>
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </li>
-                                    <%} %>
-
-                                    <% if (IsRouteExists("asset/gatepass-entry") || IsRouteExists("asset/gatepass-approval") || IsRouteExists("asset/gatepass-history"))
+                                    <% if (IsRouteExists("asset/gatepass-entry") || IsRouteExists("asset/gatepass-approval") || IsRouteExists("asset/gatepass-gate") || IsRouteExists("asset/gatepass-history"))
                                         { %>
                                     <li class="bordered">
                                         <span class="mega-title">Gate Pass</span>
                                         <ul>
-                                            <% if (IsRouteExists("asset/gatepass-entry"))
-                                                { %>
-                                            <li class="l_sidebar">
-                                                <a href="/hrms/asset/gatepass-entry" class="">
-                                                    <span class="menu-text">Gate Pass Entry</span>
-                                                </a>
-                                            </li>
+                                            <% if (IsRouteExists("asset/gatepass-entry")) { %>
+                                            <li class="l_sidebar"><a href="/hrms/asset/gatepass-entry"><span class="menu-text">Gate Pass Entry</span></a></li>
                                             <% } %>
-
-                                            <% if (IsRouteExists("asset/gatepass-approval"))
-                                                { %>
-                                            <li class="l_sidebar">
-                                                <a href="/hrms/asset/gatepass-approval" class="">
-                                                    <span class="menu-text">Gate Pass Approval</span>
-                                                </a>
-                                            </li>
+                                            <% if (IsRouteExists("asset/gatepass-approval")) { %>
+                                            <li class="l_sidebar"><a href="/hrms/asset/gatepass-approval"><span class="menu-text">Gate Pass Approval</span></a></li>
                                             <% } %>
-
-                                            <% if (IsRouteExists("asset/gatepass-history"))
-                                                { %>
-                                            <li class="l_sidebar">
-                                                <a href="/hrms/asset/gatepass-history" class="">
-                                                    <span class="menu-text">Gate Pass History</span>
-                                                </a>
-                                            </li>
+                                            <% if (IsRouteExists("asset/gatepass-gate")) { %>
+                                            <li class="l_sidebar"><a href="/hrms/asset/gatepass-gate"><span class="menu-text">Gate Desk (Out / In)</span></a></li>
+                                            <% } %>
+                                            <% if (IsRouteExists("asset/gatepass-history")) { %>
+                                            <li class="l_sidebar"><a href="/hrms/asset/gatepass-history"><span class="menu-text">Gate Pass History</span></a></li>
                                             <% } %>
                                         </ul>
                                     </li>
-                                    <%} %>
+                                    <% } %>
 
-                                    <% if (IsRouteExists("asset/recognition-approval"))
+                                    <% if (IsRouteExists("asset/report"))
                                         { %>
                                     <li class="bordered">
-                                        <span class="mega-title">Asset Recognition</span>
+                                        <span class="mega-title">Report</span>
                                         <ul>
-                                            <li class="l_sidebar">
-                                                <a href="/hrms/asset/recognition-approval" class="">
-                                                    <span class="menu-text">Recognition Approval</span>
-                                                </a>
-                                            </li>
+                                            <li class="l_sidebar"><a href="/hrms/asset/report#list"><span class="menu-text">Asset List Report</span></a></li>
+                                            <li class="l_sidebar"><a href="/hrms/asset/report#value"><span class="menu-text">Asset Value Report</span></a></li>
+                                            <li class="l_sidebar"><a href="/hrms/asset/report#employee"><span class="menu-text">Employee Wise Asset</span></a></li>
+                                            <li class="l_sidebar"><a href="/hrms/asset/report#warranty"><span class="menu-text">Warranty Report</span></a></li>
+                                            <li class="l_sidebar"><a href="/hrms/asset/report#returns"><span class="menu-text">Return Report</span></a></li>
+                                            <li class="l_sidebar"><a href="/hrms/asset/report#inservicing"><span class="menu-text">In-Servicing Report</span></a></li>
+                                            <li class="l_sidebar"><a href="/hrms/asset/report#replace"><span class="menu-text">Replacement Report</span></a></li>
+                                            <li class="l_sidebar"><a href="/hrms/asset/report#history"><span class="menu-text">Asset History</span></a></li>
                                         </ul>
                                     </li>
-                                    <%} %>
-
-                                    <% if (IsRouteExists("asset/request-approval"))
-                                        { %>
-                                    <li class="bordered">
-                                        <span class="mega-title">Asset Request</span>
-                                        <ul>
-                                            <li class="l_sidebar">
-                                                <a href="/hrms/asset/request-approval" class="">
-                                                    <span class="menu-text">Request Approval</span>
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </li>
-                                    <%} %>
+                                    <% } %>
                                 </ul>
                             </li>
                             <% } %>
@@ -1613,6 +1576,26 @@
                         </div>
                     </li>
                     <!-- ends: .nav-notification -->
+                    <!-- asset notifications (requests, approvals, warranty alerts) -->
+                    <li class="asset-notify" id="assetNotify">
+                        <a href="javascript:;" class="asset-notify__btn" id="assetNotifyBtn" title="Asset notifications" aria-haspopup="true" aria-expanded="false">
+                            <i class="uil uil-box"></i>
+                            <span class="asset-notify__count" id="assetNotifyCount" style="display:none;">0</span>
+                        </a>
+                        <div class="asset-notify__panel" id="assetNotifyPanel" role="menu">
+                            <div class="asset-notify__head">
+                                <span>Asset notifications</span>
+                                <a href="javascript:;" id="assetNotifyAllRead">Mark all read</a>
+                            </div>
+                            <div class="asset-notify__perm" id="assetNotifyPerm" style="display:none;">
+                                <i class="uil uil-bell"></i> Get desktop alerts even when this tab is in the background.
+                                <a href="javascript:;" id="assetNotifyEnable">Turn on</a>
+                            </div>
+                            <ul class="asset-notify__list" id="assetNotifyList">
+                                <li class="asset-notify__empty">No notifications yet.</li>
+                            </ul>
+                        </div>
+                    </li>
                     <% if (accessLevel != "1" && IsRouteExists("settings"))
                         { %>
 
@@ -2285,6 +2268,149 @@ function ApiCallForNotification(url, token) {
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        // Keep "fit" mega menus (e.g. Asset) inside the screen: shift left if the right edge overflows.
+        (function () {
+            function fitMenu(item) {
+                var menu = item.querySelector(':scope > .megaMenu-fit');
+                if (!menu) return;
+                menu.style.left = '0px';
+                var gutter = 16;
+                var rect = menu.getBoundingClientRect();
+                var overflow = rect.right - (window.innerWidth - gutter);
+                if (overflow > 0) {
+                    var shift = Math.min(overflow, rect.left - gutter);
+                    menu.style.left = (-Math.max(shift, 0)) + 'px';
+                }
+            }
+            document.querySelectorAll('.hexadash-top-menu .mega-item').forEach(function (item) {
+                item.addEventListener('mouseenter', function () { fitMenu(item); });
+            });
+        })();
+    </script>
+
+    <!-- ===== Asset notifications: bell + browser (desktop) notifications, polled every 60 s ===== -->
+    <style>
+        .asset-notify { position: relative; display: flex; align-items: center; margin: 0 6px; }
+        .asset-notify__btn { position: relative; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; color: #5a5f7d; font-size: 21px; }
+        .asset-notify__btn:hover { background: #f1f3fb; color: #4f6df5; }
+        .asset-notify__count { position: absolute; top: 2px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #e5484d; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 17px; text-align: center; }
+        .asset-notify__panel { display: none; position: absolute; top: 46px; right: -60px; width: 360px; max-width: calc(100vw - 24px); background: #fff; border-radius: 12px; box-shadow: 0 18px 40px -12px rgba(20,24,36,.35); z-index: 1100; overflow: hidden; }
+        .asset-notify.open .asset-notify__panel { display: block; }
+        .asset-notify__head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #eef0f5; font-weight: 700; font-size: 14px; color: #1f2430; }
+        .asset-notify__head a { font-size: 12px; font-weight: 600; color: #4f6df5; }
+        .asset-notify__perm { padding: 9px 16px; background: #f5f7ff; font-size: 12px; color: #4b5263; border-bottom: 1px solid #eef0f5; }
+        .asset-notify__perm a { font-weight: 700; color: #4f6df5; margin-left: 4px; }
+        .asset-notify__list { list-style: none; margin: 0; padding: 0; max-height: 380px; overflow-y: auto; }
+        .asset-notify__item { display: flex; gap: 10px; padding: 11px 16px; border-bottom: 1px solid #f3f4f8; cursor: pointer; }
+        .asset-notify__item:hover { background: #f8f9fd; }
+        .asset-notify__item.unread { background: #f4f7ff; }
+        .asset-notify__ic { flex: 0 0 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+        .asset-notify__ic.t-RequestNew { background: #eef1ff; color: #4f6df5; }
+        .asset-notify__ic.t-RequestApproved, .asset-notify__ic.t-AssetAssigned { background: #e7f8ef; color: #17a869; }
+        .asset-notify__ic.t-RequestRejected { background: #fdeceb; color: #e5484d; }
+        .asset-notify__ic.t-WarrantyExpiring { background: #fff4e0; color: #d3811f; }
+        .asset-notify__t { font-size: 13px; font-weight: 700; color: #1f2430; }
+        .asset-notify__m { font-size: 12.5px; color: #4b5263; line-height: 1.4; margin-top: 2px; word-break: break-word; }
+        .asset-notify__d { font-size: 11px; color: #9aa1b1; margin-top: 3px; }
+        .asset-notify__empty { padding: 26px 16px; text-align: center; color: #9aa1b1; font-size: 13px; }
+        @media (max-width: 575px) { .asset-notify__panel { position: fixed; top: 64px; left: 12px; right: 12px; width: auto; } }
+    </style>
+    <script>
+        (function () {
+            var api = rootUrl + '/api/AssetNotification';
+            var uid = parseInt(userId, 10);
+            if (!uid || !rootUrl) return;
+            var seenKey = 'assetNotifyLastId_' + uid + '_' + CompanyID;
+            var icons = { RequestNew: 'uil-file-plus-alt', RequestApproved: 'uil-check-circle', RequestRejected: 'uil-times-circle', AssetAssigned: 'uil-box', WarrantyExpiring: 'uil-shield-exclamation' };
+            var items = [];
+
+            function esc(s) { return s == null ? '' : String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+            function ago(v) {
+                var t = new Date(/Z|[+-]\d\d:\d\d$/.test(v) ? v : v + 'Z').getTime(), s = Math.max(0, (Date.now() - t) / 1000);
+                if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago';
+                if (s < 86400) return Math.floor(s / 3600) + ' h ago'; return Math.floor(s / 86400) + ' d ago';
+            }
+            function getSeen() { try { return parseInt(localStorage.getItem(seenKey) || '0', 10) || 0; } catch (e) { return 0; } }
+            function setSeen(id) { try { localStorage.setItem(seenKey, String(id)); } catch (e) { } }
+            function canDesktop() { return 'Notification' in window; }
+
+            function render(data) {
+                items = data.items || [];
+                var $c = $('#assetNotifyCount');
+                if (data.unread > 0) $c.text(data.unread > 99 ? '99+' : data.unread).show(); else $c.hide();
+                if (!items.length) { $('#assetNotifyList').html('<li class="asset-notify__empty">No notifications yet.</li>'); return; }
+                $('#assetNotifyList').html(items.map(function (n) {
+                    return '<li class="asset-notify__item' + (n.isRead ? '' : ' unread') + '" data-id="' + n.notificationId + '">' +
+                        '<div class="asset-notify__ic t-' + esc(n.type) + '"><i class="uil ' + (icons[n.type] || 'uil-bell') + '"></i></div>' +
+                        '<div><div class="asset-notify__t">' + esc(n.title) + '</div><div class="asset-notify__m">' + esc(n.message) + '</div>' +
+                        '<div class="asset-notify__d">' + ago(n.createdAt) + '</div></div></li>';
+                }).join(''));
+            }
+
+            // new since last time -> desktop notification (or an in-page toast when desktop alerts are off)
+            function announce() {
+                var seen = getSeen(), maxId = items.reduce(function (m, n) { return Math.max(m, n.notificationId); }, 0);
+                if (!maxId) return;
+                if (!seen) { setSeen(maxId); return; }   // first visit: no flood
+                var fresh = items.filter(function (n) { return n.notificationId > seen && !n.isRead; }).reverse();
+                setSeen(Math.max(seen, maxId));
+                fresh.slice(-3).forEach(function (n) {
+                    if (canDesktop() && Notification.permission === 'granted') {
+                        try {
+                            var dn = new Notification(n.title, { body: n.message, tag: 'asset-' + n.notificationId, icon: '/hrms/img/favicon.png' });
+                            dn.onclick = function () { window.focus(); open(n); dn.close(); };
+                        } catch (e) { }
+                    } else if (window.Swal) {
+                        Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: n.title, text: n.message, showConfirmButton: false, timer: 6000, timerProgressBar: true });
+                    }
+                });
+            }
+
+            function load(silent) {
+                $.ajax({
+                    url: api + '/mine?userId=' + uid + '&companyId=' + encodeURIComponent(CompanyID) + '&take=20',
+                    headers: { 'Authorization': 'Bearer ' + token }, dataType: 'json',
+                    success: function (r) { if (r && r.data) { render(r.data); if (!silent) announce(); } }
+                });
+            }
+            function markRead(id, done) {
+                $.ajax({
+                    url: api + '/read', type: 'PUT', contentType: 'application/json', dataType: 'json',
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    data: JSON.stringify({ userId: uid, notificationId: id == null ? null : id }),
+                    complete: function () { done ? done() : load(true); }
+                });
+            }
+            function open(n) {
+                markRead(n.notificationId, function () { if (n.link) window.location.href = n.link; else load(true); });
+            }
+
+            $(function () {
+                if (canDesktop() && Notification.permission === 'default') $('#assetNotifyPerm').show();
+                $('#assetNotifyBtn').on('click', function (e) {
+                    e.stopPropagation();
+                    var $w = $('#assetNotify').toggleClass('open');
+                    $(this).attr('aria-expanded', $w.hasClass('open'));
+                });
+                $(document).on('click', function (e) { if (!$(e.target).closest('#assetNotify').length) $('#assetNotify').removeClass('open'); });
+                $('#assetNotifyList').on('click', '.asset-notify__item', function () {
+                    var id = $(this).data('id'), n = items.find(function (x) { return x.notificationId == id; });
+                    if (n) open(n);
+                });
+                $('#assetNotifyAllRead').on('click', function () { markRead(null); });
+                $('#assetNotifyEnable').on('click', function () {
+                    Notification.requestPermission().then(function (p) {
+                        $('#assetNotifyPerm').hide();
+                        if (p === 'granted') new Notification('Asset notifications are on', { body: 'You will get requests, approvals and warranty alerts here.' });
+                    });
+                });
+                load(false);
+                setInterval(function () { load(false); }, 60000);
+            });
+        })();
+    </script>
 
 </body>
 </html>

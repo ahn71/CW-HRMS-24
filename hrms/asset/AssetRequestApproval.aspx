@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="AssetRequestApproval.aspx.cs" Inherits="SigmaERP.hrms.asset.AssetRequestApproval" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="AssetRequestApproval.aspx.cs" Inherits="SigmaERP.hrms.asset.AssetRequestApproval" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
@@ -39,6 +39,7 @@
         var rootUrl = '<%= Session["__RootUrl__"]%>';
         var CompanyID = '<%= Session["__GetCompanyId__"]%>';
         var token = '<%= Session["__UserToken__"] %>';
+        var LoginUserId = '<%= Session["__GetUserId__"]%>';
 
         var pendingUrl = `${rootUrl}/api/AssetRequest/pending?companyId=${CompanyID}`;
         var approveUrl = `${rootUrl}/api/AssetRequest/approve`;
@@ -50,7 +51,8 @@
 
         function toDateTimeDisplay(dateStr) {
             if (!dateStr) return '';
-            var d = new Date(dateStr);
+            // API times are saved in UTC but sent without a zone; add 'Z' so the browser shows local time
+            var d = new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(dateStr) ? dateStr : dateStr + 'Z');
             if (isNaN(d.getTime())) return '';
             return d.toLocaleString();
         }
@@ -80,8 +82,15 @@
                 return;
             }
 
+            var esc = function (s) { return $('<div>').text(s == null ? '' : s).html(); };
             data.forEach(function (row) {
                 row.requestDateDisplay = toDateTimeDisplay(row.requestDate);
+                row.typeHtml = row.requestType === 'Replace'
+                    ? `<span class="asset-badge asset-badge-pending">Replace</span><br><small class="color-light">old: ${esc(row.replaceAssetCode || '')} ${esc(row.replaceItemName || '')}</small>`
+                    : '<span class="asset-badge asset-badge-assigned">New</span>';
+                row.stockHtml = row.availableQty >= row.quantity
+                    ? `<span style="color:#17a869;font-weight:700;">${row.availableQty}</span>`
+                    : `<span style="color:#d9363e;font-weight:700;">${row.availableQty}</span> <small class="color-light">not enough</small>`;
                 row.action = `
                     <div class="actions">
                         <a href="javascript:void(0)" data-id="${row.requestId}" class="approve-btn" title="Approve"><i class="fas fa-check-circle"></i></a>
@@ -91,8 +100,10 @@
 
             var columns = [
                 { name: 'empName', title: 'Employee', className: 'userDatatable-content' },
+                { name: 'typeHtml', title: 'Type', type: 'html', className: 'userDatatable-content' },
                 { name: 'itemName', title: 'Item', className: 'userDatatable-content' },
                 { name: 'quantity', title: 'Qty', className: 'userDatatable-content' },
+                { name: 'stockHtml', title: 'In Stock', type: 'html', className: 'userDatatable-content' },
                 { name: 'reason', title: 'Reason', className: 'userDatatable-content' },
                 { name: 'requestDateDisplay', title: 'Requested On', className: 'userDatatable-content' },
                 { name: 'action', title: 'Action', sortable: false, filterable: false, type: 'html', className: 'userDatatable-content' }
@@ -124,6 +135,7 @@
         function DecideAssetRequest(requestId, isApproved) {
             Swal.fire({
                 title: isApproved ? 'Approve this request?' : 'Reject this request?',
+                text: isApproved ? 'The asset is taken from stock and sent to the employee (they accept it in Asset Receive). For a replacement, the old asset goes to the return list.' : '',
                 input: 'text',
                 inputPlaceholder: 'Remarks (optional)',
                 icon: isApproved ? 'question' : 'warning',
@@ -135,20 +147,28 @@
 
                 var payload = {
                     requestId: parseInt(requestId, 10),
+                    decidedBy: parseInt(LoginUserId, 10) || 0, // who approved/rejected
                     adminRemarks: result.value || ''
                 };
 
-                ApiCallPost(isApproved ? approveUrl : rejectUrl, token, payload)
-                    .then(function () {
+                // own ajax so the API message (e.g. "Not enough … in stock") is shown
+                $.ajax({
+                    url: isApproved ? approveUrl : rejectUrl, type: 'POST', dataType: 'json', contentType: 'application/json',
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    data: JSON.stringify(payload),
+                    success: function (res) {
                         Swal.fire({
                             icon: 'success',
                             title: isApproved ? 'Approved' : 'Rejected',
-                            text: `Asset request ${isApproved ? 'approved' : 'rejected'} successfully.`
+                            text: (res && res.message) || `Asset request ${isApproved ? 'approved' : 'rejected'}.`
                         }).then(function () { GetPendingRequests(); });
-                    })
-                    .catch(function () {
-                        Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to process this request.' });
-                    });
+                    },
+                    error: function (xhr) {
+                        var msg = 'Failed to process this request.';
+                        try { msg = JSON.parse(xhr.responseText).message || msg; } catch (e) { }
+                        Swal.fire({ icon: 'warning', title: 'Warning', text: msg });
+                    }
+                });
             });
         }
     </script>

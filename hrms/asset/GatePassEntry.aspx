@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="GatePassEntry.aspx.cs" Inherits="SigmaERP.hrms.asset.GatePassEntry" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="GatePassEntry.aspx.cs" Inherits="SigmaERP.hrms.asset.GatePassEntry" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
         #gatePassForm { display: none; }
@@ -72,8 +72,9 @@
 
                         <div class="col-lg-4 col-md-6">
                             <label class="form-label">Item Name <span class="required-star">*</span></label>
-                            <input type="text" id="txtItemName" class="form-control" placeholder="e.g. Dell Laptop" />
-                            <span class="text-danger" id="txtItemNameError"></span>
+                            <select id="ddlItemName" class="form-control" style="width:100%"></select>
+                            <span class="fs-12 color-light">Pick from the asset items, or type another item name.</span>
+                            <span class="text-danger d-block" id="txtItemNameError"></span>
                         </div>
                         <div class="col-lg-4 col-md-6">
                             <label class="form-label">Quantity</label>
@@ -200,12 +201,17 @@
         var assets = [];
         var forMode = 'employee';
 
+        var itemListUrl = `${rootUrl}/api/AssetItem/basicInfo?companyId=${CompanyID}`;
+
         $(document).ready(function () {
             $('#ddlEmployee, #ddlAsset').select2({ placeholder: 'Select...', width: '100%', allowClear: true });
             $('#ddlDepartment').select2({ placeholder: 'Select Department', width: '100%', allowClear: true });
+            // asset items as a dropdown; tags:true lets the user type an item that is not in the list
+            $('#ddlItemName').select2({ placeholder: 'Select or type an item', width: '100%', allowClear: true, tags: true });
 
             LoadEmployees();
             LoadDepartments();
+            LoadItemNames();
             LoadAssets();
             LoadCompanyName();
             GetRecentGatePasses();
@@ -214,8 +220,51 @@
                 var assetId = $(this).val();
                 var asset = assets.find(function (a) { return (a.assetId != null ? a.assetId : a.id) == assetId; });
                 $('#txtSerialNo').val(asset ? (asset.serialNo || '') : '');
+                // a linked asset fixes the item name
+                if (asset && asset.itemName && getItemName() !== asset.itemName) {
+                    setItemName(asset.itemName);
+                }
             });
+
+            // picking an item narrows the linked-asset list to that item
+            $('#ddlItemName').on('change', function () { FillAssetOptions(); });
         });
+
+        function getItemName() { return ($('#ddlItemName').val() || '').trim(); }
+
+        function setItemName(name) {
+            var $d = $('#ddlItemName');
+            if (name && !$d.find('option').filter(function () { return this.value === name; }).length) {
+                $d.append(new Option(name, name));
+            }
+            $d.val(name || '').trigger('change');
+        }
+
+        function LoadItemNames() {
+            ApiCall(itemListUrl, token)
+                .then(function (response) {
+                    var data = (response && response.data) ? response.data : [];
+                    var $d = $('#ddlItemName');
+                    $d.empty().append('<option value=""></option>');
+                    data.forEach(function (it) { $d.append(new Option(it.name, it.name)); });
+                })
+                .catch(function (error) { console.error('Error loading asset items:', error); });
+        }
+
+        function FillAssetOptions() {
+            var item = getItemName();
+            var current = $('#ddlAsset').val();
+            var list = assets.filter(function (a) { return !item || a.itemName === item; });
+            if (item && !list.length) list = assets;   // a typed item that is not an asset item: show all
+            var $ddl = $('#ddlAsset');
+            $ddl.empty().append('<option value="">-- No Linked Asset --</option>');
+            list.forEach(function (a) {
+                var id = a.assetId != null ? a.assetId : a.id;
+                $ddl.append(new Option(`${a.assetCode}${a.serialNo ? ' (' + a.serialNo + ')' : ''} — ${a.itemName || ''} [${a.status}]`, id));
+            });
+            if (current && list.some(function (a) { return String(a.assetId) === String(current); })) $ddl.val(current);
+            $ddl.trigger('change.select2');
+        }
 
         function SetForMode(mode) {
             forMode = mode;
@@ -282,12 +331,7 @@
             ApiCall(assetListUrl, token)
                 .then(function (response) {
                     assets = (response && response.data) ? response.data : [];
-                    var $ddl = $('#ddlAsset');
-                    $ddl.empty().append('<option value="">-- No Linked Asset --</option>');
-                    assets.forEach(function (a) {
-                        var id = a.assetId != null ? a.assetId : a.id;
-                        $ddl.append(`<option value="${id}">${a.assetCode}${a.serialNo ? ' (' + a.serialNo + ')' : ''}</option>`);
-                    });
+                    FillAssetOptions();
                 })
                 .catch(function (error) {
                     console.error('Error loading assets:', error);
@@ -318,7 +362,7 @@
                 isValid = false;
             }
 
-            var itemName = $('#txtItemName').val().trim();
+            var itemName = getItemName();
             if (itemName === '') {
                 $('#txtItemNameError').html('Item Name is required.');
                 isValid = false;
@@ -356,7 +400,7 @@
                 visitorName: forMode === 'visitor' ? $('#txtVisitorName').val().trim() : null,
                 visitorContact: forMode === 'visitor' ? $('#txtVisitorContact').val().trim() : null,
                 dptId: $('#ddlDepartment').val() || null,
-                itemName: $('#txtItemName').val().trim(),
+                itemName: getItemName(),
                 quantity: parseInt($('#txtQuantity').val() || 1, 10),
                 assetId: assetId ? parseInt(assetId, 10) : null,
                 serialNo: $('#txtSerialNo').val().trim(),
@@ -382,7 +426,7 @@
             $('#txtVisitorName').val('');
             $('#txtVisitorContact').val('');
             $('#ddlDepartment').val('').trigger('change');
-            $('#txtItemName').val('');
+            $('#ddlItemName').val('').trigger('change');
             $('#txtQuantity').val(1);
             $('#ddlAsset').val('').trigger('change');
             $('#txtSerialNo').val('');
@@ -395,7 +439,8 @@
 
         function toDateTimeDisplay(dateStr) {
             if (!dateStr) return '';
-            var d = new Date(dateStr);
+            // API times are saved in UTC but sent without a zone; add 'Z' so the browser shows local time
+            var d = new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(dateStr) ? dateStr : dateStr + 'Z');
             if (isNaN(d.getTime())) return '';
             return d.toLocaleString();
         }

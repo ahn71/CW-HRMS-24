@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="AssetRequest.aspx.cs" Inherits="SigmaERP.hrms.asset.AssetRequest" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="AssetRequest.aspx.cs" Inherits="SigmaERP.hrms.asset.AssetRequest" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
@@ -23,6 +23,19 @@
                 </div>
                 <div class="asset-card__body">
                     <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">What do you need?</label>
+                            <div class="d-flex gap-4 flex-wrap">
+                                <label class="form-check"><input class="form-check-input" type="radio" name="reqType" value="New" checked onchange="OnTypeChange();"> <span class="form-check-label">A new asset</span></label>
+                                <label class="form-check"><input class="form-check-input" type="radio" name="reqType" value="Replace" onchange="OnTypeChange();"> <span class="form-check-label">Replace an old asset with a new one</span></label>
+                            </div>
+                        </div>
+                        <div class="col-lg-4 col-md-6" id="replaceBox" style="display:none;">
+                            <label class="form-label">Old asset to give back <span class="required-star">*</span></label>
+                            <select id="ddlReplaceAsset" class="form-control" style="width:100%"></select>
+                            <span class="fs-12 color-light">It goes to the return list when your request is approved.</span>
+                            <span class="text-danger d-block" id="ddlReplaceAssetError"></span>
+                        </div>
                         <div class="col-lg-4 col-md-6">
                             <label class="form-label">Asset Item <span class="required-star">*</span></label>
                             <select id="ddlRequestItem" class="form-control" style="width:100%"></select>
@@ -68,20 +81,59 @@
         var createRequestUrl = `${rootUrl}/api/AssetRequest/create`;
         var myRequestsUrl = `${rootUrl}/api/AssetRequest/mine?companyId=${CompanyID}&empId=${EmpId}`;
 
+        var myAssetsUrl = `${rootUrl}/api/AssetAssignment/mine?companyId=${CompanyID}&empId=${encodeURIComponent(EmpId)}`;
+        var myAssets = [];
+
         $(document).ready(function () {
             $('#ddlRequestItem').select2({ placeholder: 'Select Asset Item', width: '100%' });
+            $('#ddlReplaceAsset').select2({ placeholder: 'Select your old asset', width: '100%' });
             LoadAssetItems();
+            LoadMyAssets();
             LoadMyRequests();
+            // replacing: suggest the same item as the old one
+            $('#ddlReplaceAsset').on('change', function () {
+                var a = myAssets.find(function (x) { return String(x.assignmentId) === String($('#ddlReplaceAsset').val()); });
+                if (a) {
+                    var item = assetItemsByName[a.itemName];
+                    if (item) $('#ddlRequestItem').val(String(item)).trigger('change');
+                    $('#txtRequestQty').val(a.quantity || 1);
+                }
+            });
         });
+
+        function reqType() { return $('input[name="reqType"]:checked').val(); }
+
+        function OnTypeChange() {
+            $('#replaceBox').toggle(reqType() === 'Replace');
+            $('#ddlReplaceAssetError').html('');
+        }
+
+        // assets I have received: the ones I can ask to replace
+        function LoadMyAssets() {
+            ApiCall(myAssetsUrl, token)
+                .then(function (res) {
+                    myAssets = ((res && res.data) || []).filter(function (a) { return a.status === 'Received'; });
+                    var esc = function (s) { return $('<div>').text(s == null ? '' : s).html(); };
+                    var opts = myAssets.length ? '<option value="">-- Select your old asset --</option>' : '<option value="">You have no received asset</option>';
+                    myAssets.forEach(function (a) {
+                        opts += `<option value="${a.assignmentId}">${esc(a.assetCode)} — ${esc(a.itemName)} × ${a.quantity}</option>`;
+                    });
+                    $('#ddlReplaceAsset').html(opts).trigger('change.select2');
+                })
+                .catch(function () { });
+        }
+
+        var assetItemsByName = {};
 
         function LoadAssetItems() {
             ApiCall(itemListUrl, token)
                 .then(function (response) {
                     var data = (response && response.data) ? response.data : [];
                     var options = '<option value="">-- Select Asset Item --</option>';
-                    data.forEach(function (item) {
+                    data.filter(function (item) { return item.isActive !== false; }).forEach(function (item) {
                         var id = item.itemId != null ? item.itemId : item.id;
-                        options += `<option value="${id}">${item.itemName}</option>`;
+                        assetItemsByName[item.itemName] = id;
+                        options += `<option value="${id}">${$('<div>').text(item.itemName).html()}${item.brand ? ' (' + $('<div>').text(item.brand).html() + ')' : ''}</option>`;
                     });
                     $('#ddlRequestItem').html(options).trigger('change');
                 })
@@ -95,9 +147,12 @@
             var quantity = parseInt($('#txtRequestQty').val(), 10);
             var reason = $('#txtRequestReason').val().trim();
 
-            $('#ddlRequestItemError, #txtRequestQtyError').html('');
+            $('#ddlRequestItemError, #txtRequestQtyError, #ddlReplaceAssetError').html('');
 
+            var type = reqType();
+            var replaceId = $('#ddlReplaceAsset').val();
             var hasError = false;
+            if (type === 'Replace' && !replaceId) { $('#ddlReplaceAssetError').html('Please select the old asset.'); hasError = true; }
             if (!itemId) { $('#ddlRequestItemError').html('Please select an asset item.'); hasError = true; }
             if (!quantity || quantity < 1) { $('#txtRequestQtyError').html('Enter a valid quantity.'); hasError = true; }
             if (hasError) return;
@@ -105,6 +160,8 @@
             var payload = {
                 companyId: CompanyID,
                 empId: EmpId,
+                requestType: type,
+                replaceAssignmentId: type === 'Replace' ? parseInt(replaceId, 10) : null,
                 itemId: parseInt(itemId, 10),
                 quantity: quantity,
                 reason: reason
@@ -113,11 +170,11 @@
             ApiCallPost(createRequestUrl, token, payload)
                 .then(function (response) {
                     if (response && response.statusCode && response.statusCode !== 200) { return; }
-                    Swal.fire({ icon: 'success', title: 'Submitted', text: 'Your asset request has been sent for admin approval.' })
+                    Swal.fire({ icon: 'success', title: 'Submitted', text: 'Your request was sent for approval. Once approved, accept the asset in Asset Receive.' })
                         .then(function () {
                             $('#txtRequestQty').val(1);
                             $('#txtRequestReason').val('');
-                            $('#ddlRequestItem').val('').trigger('change');
+                            $('#ddlRequestItem, #ddlReplaceAsset').val('').trigger('change');
                             LoadMyRequests();
                         });
                 })
@@ -153,14 +210,17 @@
             }
 
             var $table = $('<table class="table mb-0 table-borderless"><thead><tr>' +
-                '<th>Item</th><th>Qty</th><th>Reason</th><th>Requested On</th><th>Status</th><th>Admin Remarks</th>' +
+                '<th>Type</th><th>Item</th><th>Qty</th><th>Reason</th><th>Requested On</th><th>Status</th><th>Admin Remarks</th>' +
                 '</tr></thead><tbody></tbody></table>');
             var $tbody = $table.find('tbody');
+            var esc = function (s) { return $('<div>').text(s == null ? '' : s).html(); };
 
             data.forEach(function (row) {
-                var reqDate = row.requestDate ? new Date(row.requestDate).toLocaleString() : '';
+                // API times are UTC without a zone: add Z so the local time shows
+                var reqDate = row.requestDate ? new Date(/[zZ]$/.test(row.requestDate) ? row.requestDate : row.requestDate + 'Z').toLocaleString() : '';
                 var $tr = $('<tr></tr>');
-                $tr.append('<td>' + row.itemName + '</td>');
+                $tr.append('<td>' + (row.requestType === 'Replace' ? 'Replace' + (row.replaceAssetCode ? ' <small class="color-light">' + esc(row.replaceAssetCode) + '</small>' : '') : 'New') + '</td>');
+                $tr.append('<td>' + esc(row.itemName) + (row.newAssetCode ? ' <small class="color-light">→ ' + esc(row.newAssetCode) + '</small>' : '') + '</td>');
                 $tr.append('<td>' + row.quantity + '</td>');
                 $tr.append('<td>' + (row.reason || '-') + '</td>');
                 $tr.append('<td>' + reqDate + '</td>');

@@ -50,7 +50,8 @@
 
         function toDateTimeDisplay(dateStr) {
             if (!dateStr) return '';
-            var d = new Date(dateStr);
+            // API times are saved in UTC but sent without a zone; add 'Z' so the browser shows local time
+            var d = new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(dateStr) ? dateStr : dateStr + 'Z');
             if (isNaN(d.getTime())) return '';
             return d.toLocaleString();
         }

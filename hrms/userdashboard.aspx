@@ -105,11 +105,11 @@
                     <% } %>
                     <% if (udCanMyAssets)
                         { %>
-                    <a class="ud-quick-link" role="menuitem" href="<%= ResolveUrl("~/hrms/asset/MyAssets.aspx") %>"><span class="ud-quick-icon"><i class="uil uil-box"></i></span><span><strong>My Assets</strong><span>Acknowledge assets assigned to you</span></span></a>
+                    <a class="ud-quick-link" role="menuitem" href="<%= ResolveUrl("~/hrms/asset/my-assets") %>"><span class="ud-quick-icon"><i class="uil uil-box"></i></span><span><strong>Asset Receive</strong><span>Accept assets sent to you</span></span></a>
                     <% } %>
                     <% if (udCanAssetRequest)
                         { %>
-                    <a class="ud-quick-link" role="menuitem" href="<%= ResolveUrl("~/hrms/asset/AssetRequest.aspx") %>"><span class="ud-quick-icon"><i class="uil uil-hand-holding-heart"></i></span><span><strong>Request Asset</strong><span>Request an asset for admin approval</span></span></a>
+                    <a class="ud-quick-link" role="menuitem" href="<%= ResolveUrl("~/hrms/asset/request") %>"><span class="ud-quick-icon"><i class="uil uil-hand-holding-heart"></i></span><span><strong>Request Asset</strong><span>Request an asset for admin approval</span></span></a>
                     <% } %>
                     <% if (!udHasAnyQuickLink)
                         { %>

@@ -1292,6 +1292,8 @@
     <Content Include="hrd\Thana.aspx" />
     <Content Include="hrd_default.aspx" />
     <Content Include="hrms\asset\AssetItemSetup.aspx" />
+    <Content Include="hrms\asset\SupplierServiceCenter.aspx" />
+    <Content Include="hrms\asset\GatePassGate.aspx" />
     <Content Include="hrms\asset\AssetList.aspx" />
     <Content Include="hrms\asset\AssetAssignment.aspx" />
     <Content Include="hrms\asset\AssetService.aspx" />
@@ -3863,6 +3865,20 @@
     </Compile>
     <Compile Include="hrms\asset\AssetItemSetup.aspx.designer.cs">
       <DependentUpon>AssetItemSetup.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="hrms\asset\SupplierServiceCenter.aspx.cs">
+      <DependentUpon>SupplierServiceCenter.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="hrms\asset\SupplierServiceCenter.aspx.designer.cs">
+      <DependentUpon>SupplierServiceCenter.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="hrms\asset\GatePassGate.aspx.cs">
+      <DependentUpon>GatePassGate.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="hrms\asset\GatePassGate.aspx.designer.cs">
+      <DependentUpon>GatePassGate.aspx</DependentUpon>
     </Compile>
     <Compile Include="hrms\asset\AssetList.aspx.cs">
       <DependentUpon>AssetList.aspx</DependentUpon>
