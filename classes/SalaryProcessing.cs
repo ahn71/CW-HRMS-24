@@ -221,7 +221,7 @@ namespace SigmaERP.classes
                         salaryRecord.OthersPay = getOthersPay(salaryRecord.EmpId);
 
                         //holiday allowence start
-                        var holidayAlloence = CalculateHolidayAllowance(EmpId, employee["EmpTypeId"].ToString(), employee["DsgId"].ToString(), decimal.Parse(employee["EmpPresentSalary"].ToString()), TotalDays, FromDate,holidayList);
+                        var holidayAlloence = CalculateHolidayAllowance(salaryRecord.EmpId, employee["EmpTypeId"].ToString(), employee["DsgId"].ToString(), decimal.Parse(employee["EmpPresentSalary"].ToString()), TotalDays, FromDate,holidayList);
                         salaryRecord.HoliDayBillAmount = Convert.ToDouble(holidayAlloence.Amount);
                         salaryRecord.HolidayWorkingDays = holidayAlloence.Count;
 
@@ -1477,6 +1477,10 @@ namespace SigmaERP.classes
             int holidayCount = 0;
             decimal amount = 0;
             decimal foodAllowance = 0;
+
+            // no holiday allowance setting in this month
+            if (holidayList == null)
+                return (holidayCount, amount);
 
             DataTable attendanceDates = EmployeeWorkedInHoliday(empId,fromDate);
 
