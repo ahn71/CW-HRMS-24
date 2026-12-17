@@ -2,6 +2,9 @@
 <%@ Register Assembly="ComplexScriptingWebControl" Namespace="ComplexScriptingWebControl" TagPrefix="cc1" %>
 <%@ Register assembly="AjaxControlToolkit" namespace="AjaxControlToolkit" tagprefix="asp" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <style>
+        #cblEmpType label { margin: 0 14px 0 4px; font-weight: normal; }
+    </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
      <asp:ScriptManager ID="ScriptManager1" runat="server" EnablePageMethods="false" ></asp:ScriptManager>
@@ -72,9 +75,19 @@
                                         <td>
                                             <asp:DropDownList ID="ddlMonthID" ClientIDMode="Static" CssClass="form-control select_width" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlMonthID_SelectedIndexChanged"></asp:DropDownList>
 
-                                            <asp:TextBox CssClass="form-control text_box_width"  ClientIDMode="Static" ID="txtGenerateMonth" runat="server" autocomplete="off"></asp:TextBox>
+                                            <asp:TextBox CssClass="form-control text_box_width"  ClientIDMode="Static" ID="txtGenerateMonth" runat="server" autocomplete="off" PLaceHolder="To Date (dd-MM-yyyy)"></asp:TextBox>
                                             <asp:CalendarExtender ID="txtGenerateMonth_CalendarExtender" Format="dd-MM-yyyy" runat="server" TargetControlID="txtGenerateMonth">
                                             </asp:CalendarExtender>
+                                        </td>
+                                    </tr>
+                                    <tr id="trEmpType" runat="server">
+                                        <td>
+                                            Employee Type
+                                        </td>
+                                        <td>
+                                            <%-- none checked = all employee types --%>
+                                            <asp:CheckBoxList ID="cblEmpType" runat="server" ClientIDMode="Static" RepeatDirection="Horizontal" RepeatLayout="Flow" CellPadding="4"></asp:CheckBoxList>
+                                            <div style="font-size:11px;color:#777;">No type checked = all employee types. Salary period: month setup start date to the selected date.</div>
                                         </td>
                                     </tr>
                                      <tr>                          

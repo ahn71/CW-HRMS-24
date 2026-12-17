@@ -1,0 +1,10 @@
+ModuleID|ModuleName|ParentID|Url|PhysicalLocation|IsActive|Ordering|IconClass|CreatedAt|CreatedBy|UpdatedAt|UpdatedBy
+--------|----------|--------|---|----------------|--------|--------|---------|---------|---------|---------|---------
+282|asset/list|281|asset/list|~/hrms/asset/AssetItemSetup.aspx|1|501||2026-09-13 17:09:57.6034828|1|NULL|NULL
+283|asset/item-setup|281|asset/item-setup|~/hrms/asset/AssetItemSetup.aspx|1|502||2026-09-13 17:10:43.3861446|1|2026-09-13 17:11:18.5398137|1
+284|Asset assignment|281|asset/assignment|~/hrms/asset/assetassignment.aspx|1|504||2026-09-13 17:12:33.3767642|1|NULL|NULL
+285|AssetService|281|asset/service|~/hrms/asset/AssetService.aspx|1|505||2026-09-13 17:14:15.3733077|1|NULL|NULL
+286|Asset report|281|asset/report|~/hrms/asset/AssetReport.aspx|1|505||2026-09-13 17:15:33.5677993|1|NULL|NULL
+287|Gatepass-entry|281|asset/gatepass-entry|~/hrms/asset/GatePassEntry.aspx|1|506||2026-09-13 17:17:52.0293541|1|NULL|NULL
+288|GatePassApproval|281|asset/gatepass-approval|~/hrms/asset/GatePassApproval.aspx|1|507||2026-09-13 17:19:02.1634514|1|NULL|NULL
+289|Gatepass-history|281|asset/gatepass-history|~/hrms/asset/GatePassHistory.aspx|1|508||2026-09-13 17:19:57.7626870|1|NULL|NULL

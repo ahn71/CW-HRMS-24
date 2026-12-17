@@ -92,10 +92,10 @@ namespace SigmaERP.vat_tax
 
         protected void btnPreview_Click(object sender, EventArgs e)
         {
-            if (ddlSelectMonth.SelectedValue == "0")
+            if (ddlSelectMonth.SelectedIndex < 1)
             { lblMessage.InnerText = "warning->Please select tax years!"; ddlSelectMonth.Focus(); return; }
             if (rblGenerateType.SelectedItem.Text.Equals("All") && lstSelected.Items.Count < 1) { lblMessage.InnerText = "warning->Please select any Department"; lstSelected.Focus(); return; }
-            if (!rblGenerateType.SelectedItem.Text.Equals("All") && txtEmpCardNo.Text.Trim().Length < 4) { lblMessage.InnerText = "warning->Please type valid Card No!(Minimum last 4 digit.)"; txtEmpCardNo.Focus(); return; }
+            if (!rblGenerateType.SelectedItem.Text.Equals("All") && CardNo().Length < 4) { lblMessage.InnerText = "warning->Please type valid Card No!(Minimum last 4 digit.)"; txtEmpCardNo.Focus(); return; }
             if (rblReportType.SelectedValue == "IndividualTaxCalculation")
                 IndividualTaxCalculation();
             else if (rblReportType.SelectedValue == "IndividualIncome")
@@ -106,6 +106,17 @@ namespace SigmaERP.vat_tax
                 IncomeTaxSheet();
 
         }
+        // the card number goes into the SQL text, so only letters, digits and dashes are kept
+        private string CardNo()
+        {
+            return new string(txtEmpCardNo.Text.Where(c => char.IsLetterOrDigit(c) || c == '-').ToArray());
+        }
+
+        private static string EmpIdList(DataTable dt)
+        {
+            return string.Join(",", dt.AsEnumerable().Select(r => "'" + r["EmpId"] + "'").Distinct());
+        }
+
         private void IndividualTaxCalculation()
         {
             try
@@ -136,7 +147,7 @@ namespace SigmaERP.vat_tax
                     sqlDB.fillDataTable(getSQLCMD, dt);
                     if (dt.Rows.Count == 0)
                     {
-                        lblMessage.InnerText = "warning->Sorry any record are not founded"; return;
+                        lblMessage.InnerText = "warning->No record found."; return;
                     }
 
                 }
@@ -148,14 +159,14 @@ namespace SigmaERP.vat_tax
                            " DsgName, TaxId" +
                            " FROM   v_VatTax_IncomeTax " +
                            " where " +
-                           " CompanyId  in(" + CompanyList + ")  and TaxId=" + TaxId[0] + " and EmpCardNo like'%" + txtEmpCardNo.Text + "' " +
+                           " CompanyId  in(" + CompanyList + ")  and TaxId=" + TaxId[0] + " and EmpCardNo like'%" + CardNo() + "' " +
                            " ";
                    
 
                     sqlDB.fillDataTable(getSQLCMD, dt);
                     if (dt.Rows.Count == 0)
                     {
-                        lblMessage.InnerText = "warning->Sorry any record are not founded"; return;
+                        lblMessage.InnerText = "warning->No record found."; return;
                     }                   
 
 
@@ -167,8 +178,8 @@ namespace SigmaERP.vat_tax
                 }
                 else 
                 {
-                    sqlDB.fillDataTable("select * from VatTax_TaxCalculation where TaxId=" + TaxId[0] + " and EmpId in(" + dt.Rows[0]["EmpId"].ToString() + ")", dt1 = new DataTable());
-                    sqlDB.fillDataTable("select * from VatTax_RebateCalculation where TaxId=" + TaxId[0] + " and EmpId in(" + dt.Rows[0]["EmpId"].ToString() + ")", dt2 = new DataTable());
+                    sqlDB.fillDataTable("select * from VatTax_TaxCalculation where TaxId=" + TaxId[0] + " and EmpId in(" + EmpIdList(dt) + ")", dt1 = new DataTable());
+                    sqlDB.fillDataTable("select * from VatTax_RebateCalculation where TaxId=" + TaxId[0] + " and EmpId in(" + EmpIdList(dt) + ")", dt2 = new DataTable());
                 }
                
                 Session["__IndivisualTaxInfo__"] = dt;                
@@ -176,7 +187,7 @@ namespace SigmaERP.vat_tax
                 Session["__RebateCalculationInfo__"] = dt2;
                 ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "goToNewTabandWindow('/All Report/Report.aspx?for=IndivisualTaxInfo');", true);  //Open New Tab for Sever side code
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
 
         private void IndividualIncome()
@@ -207,7 +218,7 @@ namespace SigmaERP.vat_tax
                     sqlDB.fillDataTable(getSQLCMD, dt);
                     if (dt.Rows.Count == 0)
                     {
-                        lblMessage.InnerText = "warning->Sorry any record are not founded"; return;
+                        lblMessage.InnerText = "warning->No record found."; return;
                     }
 
                 }
@@ -219,14 +230,14 @@ namespace SigmaERP.vat_tax
                            " DsgName, TaxId,Tin" +
                            " FROM   v_VatTax_IncomeTax " +
                            " where " +
-                           " CompanyId  in(" + CompanyList + ")  and TaxId=" + TaxId[0] + " and EmpCardNo like'%" + txtEmpCardNo.Text + "' " +
+                           " CompanyId  in(" + CompanyList + ")  and TaxId=" + TaxId[0] + " and EmpCardNo like'%" + CardNo() + "' " +
                            " ";
 
 
                     sqlDB.fillDataTable(getSQLCMD, dt);
                     if (dt.Rows.Count == 0)
                     {
-                        lblMessage.InnerText = "warning->Sorry any record are not founded"; return;
+                        lblMessage.InnerText = "warning->No record found."; return;
                     }
 
 
@@ -234,7 +245,7 @@ namespace SigmaERP.vat_tax
                 Session["__IndivisualIncomeInfo__"] = dt;
                 ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "goToNewTabandWindow('/All Report/Report.aspx?for=IndivisualIncomeInfo');", true);  //Open New Tab for Sever side code
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
         private void IndividualInvestment()
         {
@@ -262,7 +273,7 @@ namespace SigmaERP.vat_tax
                     sqlDB.fillDataTable(getSQLCMD, dt);
                     if (dt.Rows.Count == 0)
                     {
-                        lblMessage.InnerText = "warning->Sorry any record are not founded"; return;
+                        lblMessage.InnerText = "warning->No record found."; return;
                     }
 
                 }
@@ -272,14 +283,14 @@ namespace SigmaERP.vat_tax
                     getSQLCMD = "select EmpId, CompanyId, CompanyName, Address, EmpName, Rebatable, EmpEmprContribution, Tin, MaxInvestmentAmount,TotalInvestmentAmount, RebatableInvestment, LifeInsurPremium,ContrDepositPensionScheme, InvstInApprSavingsCertificate,InvstInApprDebentureOrDebentureStock_StockOrShares, ContrPFWhichPFAct1925Applies, ContrSuperAnnuationFund, ContrBenevolentFundAndGroupInsurPremium,ContrZakatFund, Others " +
                           " FROM   v_VatTax_IncomeTax " +                         
                            " where " +
-                           " CompanyId  in(" + CompanyList + ")  and TaxId=" + TaxId[0] + " and EmpCardNo like'%" + txtEmpCardNo.Text + "' " +
+                           " CompanyId  in(" + CompanyList + ")  and TaxId=" + TaxId[0] + " and EmpCardNo like'%" + CardNo() + "' " +
                            " ";
 
 
                     sqlDB.fillDataTable(getSQLCMD, dt);
                     if (dt.Rows.Count == 0)
                     {
-                        lblMessage.InnerText = "warning->Sorry any record are not founded"; return;
+                        lblMessage.InnerText = "warning->No record found."; return;
                     }
 
 
@@ -287,7 +298,7 @@ namespace SigmaERP.vat_tax
                 Session["__IndividualInvestment__"] = dt;
                 ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "goToNewTabandWindow('/All Report/Report.aspx?for=IndividualInvestment');", true);  //Open New Tab for Sever side code
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
         private void IncomeTaxSheet()
         {
@@ -312,7 +323,7 @@ namespace SigmaERP.vat_tax
                     sqlDB.fillDataTable(getSQLCMD, dt);
                     if (dt.Rows.Count == 0)
                     {
-                        lblMessage.InnerText = "warning->Sorry any record are not founded"; return;
+                        lblMessage.InnerText = "warning->No record found."; return;
                     }
 
                 }
@@ -323,14 +334,14 @@ namespace SigmaERP.vat_tax
                          " MadicalTaxFree, TotalTax, Rebatable, NetPayableTax, EmpName, DsgName, PayableTax, PaidTax, Tin" +
                          " FROM   v_VatTax_IncomeTax " +
                            " where " +
-                           " CompanyId  in(" + CompanyList + ")  and TaxId=" + TaxId[0] + " and EmpCardNo like'%" + txtEmpCardNo.Text + "' " +
+                           " CompanyId  in(" + CompanyList + ")  and TaxId=" + TaxId[0] + " and EmpCardNo like'%" + CardNo() + "' " +
                            " ";
 
 
                     sqlDB.fillDataTable(getSQLCMD, dt);
                     if (dt.Rows.Count == 0)
                     {
-                        lblMessage.InnerText = "warning->Sorry any record are not founded"; return;
+                        lblMessage.InnerText = "warning->No record found."; return;
                     }
 
 
@@ -339,7 +350,7 @@ namespace SigmaERP.vat_tax
                 Session["__IncomeTaxSheet__"] = dt;
                 ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "goToNewTabandWindow('/All Report/Report.aspx?for=IncomeTaxSheet');", true);  //Open New Tab for Sever side code
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
 
         protected void ddlCompanyName_SelectedIndexChanged(object sender, EventArgs e)

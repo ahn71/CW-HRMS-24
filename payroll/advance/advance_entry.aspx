@@ -1,241 +1,77 @@
-﻿<%@ Page Title="Advance" Language="C#" MasterPageFile="~/payroll_nested.master" AutoEventWireup="true" CodeBehind="advance_entry.aspx.cs" Inherits="SigmaERP.payroll.advance.advance_entry" %>
+﻿<%@ Page Title="Current Advance List" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="advance_entry.aspx.cs" Inherits="SigmaERP.payroll.advance.advance_entry" %>
+<%@ Register Src="~/payroll/advance/AdvanceNav.ascx" TagPrefix="advance" TagName="Nav" %>
 <%@ Register Assembly="AjaxControlToolkit" Namespace="AjaxControlToolkit" TagPrefix="asp" %>
-<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">   
-    <script type="text/javascript">
-
-        var oldgridcolor;
-        function SetMouseOver(element) {
-            oldgridcolor = element.style.backgroundColor;
-            element.style.backgroundColor = '#ffeb95';
-            element.style.cursor = 'pointer';
-            // element.style.textDecoration = 'underline';
-        }
-        function SetMouseOut(element) {
-            element.style.backgroundColor = oldgridcolor;
-            // element.style.textDecoration = 'none';
-        }
-    </script>
-    <style>
-        .btn{
-            margin:5px 0;
-        }
-        .btn-waive{
-            background:#3b5998;
-            color:#ffffff;
-        }
-          .btn-waive:hover{
-            background:#3b5998;
-            color:#ffffff;
-        }
-          .btn-refund{
-            background:#B38933;
-            color:#ffffff;
-        }
-          .btn-refund:hover{
-            background:#B38933;
-            color:#ffffff;
-        }
-           .btn-paid{
-            background:#008000;
-            color:#ffffff;
-        }
-           .btn-paid:hover{
-            background:#008000;
-            color:#ffffff;
-        }
-
-        
-        #ContentPlaceHolder1_ContentPlaceHolder1_gvAdvanceInfo th, td {
-            text-align: center;
-        }
-
-            #ContentPlaceHolder1_ContentPlaceHolder1_gvAdvanceInfo th:nth-child(3), td:nth-child(3) {
-                text-align: left;
-                padding-left: 3px;
-            }
-    </style>
+<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <link href="/style/vat-tax.css" rel="stylesheet" />
+    <link href="/style/bonus.css" rel="stylesheet" />
+    <script src="/scripts/bonus.js"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
     <asp:ScriptManager ID="ScriptManager1" runat="server"></asp:ScriptManager>
-    <div class="row">
-        <div class="col-md-12">
-            <div class="ds_nagevation_bar">
-                <ul>
-                    <li><a href="/default.aspx">Dasboard</a></li>
-               
-                    <li><a class="seperator" href="#">/</a></li>
-                    <li><a href="<%= Session["__topMenuAdvance__"] %>">Advance</a></li>
-                    <li><a class="seperator" href="#">/</a></li>
-                    <li><a href="#" class="ds_negevation_inactive Pactive">Current Advance List</a></li>
-                </ul>
+    <div class="asset-page tax-page bonus-page">
+        <advance:Nav runat="server" Title="Current Advance List" Icon="fa-hand-holding-usd" Active="advance/advance" Subtitle="Edit, refund, waive or close an advance" />
+        <asp:UpdatePanel ID="uplMessage" runat="server">
+            <ContentTemplate><p class="tax-msg" id="lblMessage" clientidmode="Static" runat="server"></p></ContentTemplate>
+        </asp:UpdatePanel>
+        <div id="divElementContainer" runat="server" class="asset-card" visible="false">
+            <div class="asset-card__header"><h5><i class="fas fa-filter"></i> Filter</h5></div>
+            <div class="asset-card__body">
+                <asp:UpdatePanel ID="UpdatePanel1" runat="server">
+                    <Triggers>
+                        <asp:AsyncPostBackTrigger ControlID="btnSearch" />
+                        <asp:AsyncPostBackTrigger ControlID="ddlCompanyList" />
+                        <asp:AsyncPostBackTrigger ControlID="ddlDepartmentList" />
+                    </Triggers>
+                    <ContentTemplate>
+                        <div class="tax-grid bonus-search">
+                            <div class="tax-field"><label class="form-label">Company</label><asp:DropDownList ID="ddlCompanyList" ClientIDMode="Static" CssClass="form-control" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCompanyList_SelectedIndexChanged"></asp:DropDownList></div>
+                            <div class="tax-field"><label class="form-label">Department</label><asp:DropDownList ID="ddlDepartmentList" CssClass="form-control" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlDivisionName_SelectedIndexChanged"></asp:DropDownList></div>
+                            <div class="tax-field"><label class="form-label">Line / Group</label><asp:DropDownList ID="ddlGrouping" CssClass="form-control" runat="server"></asp:DropDownList></div>
+                            <div class="tax-field"><label class="form-label">Card no</label><asp:TextBox ID="txtCardNo" runat="server" CssClass="form-control" ClientIDMode="Static" MaxLength="12"></asp:TextBox></div>
+                            <div class="tax-field"><label class="form-label">Year</label><asp:DropDownList runat="server" ID="ddlChoseYear" CssClass="form-control" AutoPostBack="True" OnSelectedIndexChanged="ddlChoseYear_SelectedIndexChanged"></asp:DropDownList></div>
+                            <div class="tax-field"><label class="form-label">From date</label><asp:TextBox ID="txtFromDate" runat="server" CssClass="form-control" ClientIDMode="Static" MaxLength="12" autocomplete="off"></asp:TextBox><asp:CalendarExtender ID="txtFromDate_CalendarExtender" runat="server" Format="dd-MM-yyyy" TargetControlID="txtFromDate"></asp:CalendarExtender></div>
+                            <div class="tax-field"><label class="form-label">To date</label><asp:TextBox ID="txtToDate" runat="server" CssClass="form-control" ClientIDMode="Static" MaxLength="12" autocomplete="off"></asp:TextBox><asp:CalendarExtender ID="txtToDate_CalendarExtender" runat="server" Format="dd-MM-yyyy" TargetControlID="txtToDate"></asp:CalendarExtender></div>
+                            <div class="tax-btns tax-field"><asp:Button runat="server" ID="btnSearch" CssClass="tax-btn" Text="Search" OnClick="btnSearch_Click" /></div>
+                        </div>
+                    </ContentTemplate>
+                </asp:UpdatePanel>
+            </div>
+        </div>
+        <div class="asset-card">
+            <div class="asset-card__header">
+                <h5><i class="fas fa-list"></i> Running advances</h5>
+                <a runat="server" id="btnAddNew" href="/hrms/advance/add" class="tax-btn tax-btn-primary">Add New</a>
+            </div>
+            <div class="asset-card__body">
+                <asp:UpdateProgress ID="UpdateProgress1" runat="server"><ProgressTemplate><div class="tax-busy">Please wait, processing</div></ProgressTemplate></asp:UpdateProgress>
+                <asp:UpdatePanel runat="server" ID="up2" UpdateMode="Conditional">
+                    <ContentTemplate>
+                        <div class="tax-table-wrap">
+                            <asp:GridView ID="gvAdvanceInfo" runat="server" CssClass="tax-table" GridLines="None" DataKeyNames="LoanID" AutoGenerateColumns="false" AllowPaging="True" OnPageIndexChanging="gvAdvanceInfo_PageIndexChanging" PageSize="25" OnRowDataBound="gvAdvanceInfo_RowDataBound" OnRowCommand="gvAdvanceInfo_RowCommand">
+                                <PagerStyle CssClass="bonus-pager" />
+                                <EmptyDataTemplate><div class="tax-empty">No running advance found.</div></EmptyDataTemplate>
+                                <Columns>
+                                    <asp:TemplateField HeaderText="SL"><ItemTemplate><%# Container.DataItemIndex + 1 %></ItemTemplate></asp:TemplateField>
+                                    <asp:BoundField DataField="EmpCardNo" HeaderText="Card no" />
+                                    <asp:BoundField DataField="EmpName" HeaderText="Name" />
+                                    <asp:BoundField DataField="LoanAmount" HeaderText="Advance" ItemStyle-CssClass="num" HeaderStyle-CssClass="num" />
+                                    <asp:BoundField DataField="InstallmentAmount" HeaderText="Installment" ItemStyle-CssClass="num" HeaderStyle-CssClass="num" />
+                                    <asp:BoundField DataField="DeductFrom" HeaderText="Deduct from" />
+                                    <asp:BoundField DataField="PaidAmount" HeaderText="Paid" ItemStyle-CssClass="num" HeaderStyle-CssClass="num" />
+                                    <asp:BoundField DataField="DueAmount" HeaderText="Due" ItemStyle-CssClass="num advance-due" HeaderStyle-CssClass="num" />
+                                    <asp:TemplateField HeaderText="Edit"><ItemTemplate><asp:Button runat="server" ID="btnAlter" Text="Edit" CommandName="alter" CssClass="tax-link " CommandArgument='<%# Eval("EmpId") %>' /></ItemTemplate></asp:TemplateField>
+                                    <asp:TemplateField HeaderText="Refund"><ItemTemplate><asp:Button runat="server" ID="btnRefund" Text="Refund" CommandName="refund" CssClass="tax-link advance-refund" CommandArgument='<%# Eval("EmpId") %>' OnClientClick="return confirm('Are you sure you want to refund it?');" /></ItemTemplate></asp:TemplateField>
+                                    <asp:TemplateField HeaderText="Waive"><ItemTemplate><asp:Button runat="server" ID="btnWaive" Text="Waive" CommandName="waive" CssClass="tax-link " CommandArgument='<%# Eval("EmpId") %>' OnClientClick="return confirm('Are you sure you want to waive it?');" /></ItemTemplate></asp:TemplateField>
+                                    <asp:TemplateField HeaderText="Paid"><ItemTemplate><asp:Button runat="server" ID="btnPaid" Text="Paid" CommandName="paid" CssClass="tax-link bonus-up" CommandArgument='<%# Eval("EmpId") %>' OnClientClick="return confirm('Are you sure you want to paid it?');" /></ItemTemplate></asp:TemplateField>
+                                    <asp:TemplateField HeaderText="Delete"><ItemTemplate><asp:Button runat="server" ID="btnRemove" Text="Delete" CommandName="remove" CssClass="tax-link tax-link-danger" CommandArgument='<%#((GridViewRow)Container).RowIndex %>' /></ItemTemplate></asp:TemplateField>
+                                </Columns>
+                            </asp:GridView>
+                        </div>
+                    </ContentTemplate>
+                </asp:UpdatePanel>
             </div>
         </div>
     </div>
-    <asp:UpdatePanel ID="uplMessage" runat="server">
-        <ContentTemplate>
-            <p class="message" id="lblMessage" clientidmode="Static" runat="server"></p>
-        </ContentTemplate>
-    </asp:UpdatePanel>
-    <div class="main_box Mbox">
-        <div class="main_box_header PBoxheader">
-            <h2>Current Advance List</h2>
-        </div>
-        <div class="main_box_body Pbody">
-            <div class="main_box_content" style="overflow: hidden">  
-                <div>
-                    <div style="display:flex; justify-content:flex-end; align-items:center;" >
-                        <a style="display:inline-block; margin:10px 0; text-align:center" runat="server" id="btnAddNew"  href="/hrms/advance/add" class="Pbutton">Add New</a>
-                    </div>
-                     
-
-                                   <div id="divElementContainer" runat="server" class="list_main_content_box_header LBoxheader" visible="false"  style="width: 100%;">        
-                    <asp:UpdatePanel ID="UpdatePanel1" runat="server">
-                        <Triggers>
-                            <asp:AsyncPostBackTrigger ControlID="btnSearch" />                     
-                            <asp:AsyncPostBackTrigger ControlID="ddlCompanyList" />                
-                            <asp:AsyncPostBackTrigger ControlID="ddlDepartmentList" />                   
-                        </Triggers>
-                        <ContentTemplate>   
-                           
-               <div style="width:100%;">                    
-                  <table width="99%" style="margin:0 0 5px 6px; border-collapse: collapse;">
-                       <tr>
-                            <td>Company</td>
-                           <td>Depertment</td>                         
-                            <td>Line / Grp</td>
-                            <td>Card No</td>
-                            <td>Year</td>
-                            <td>From Date</td>
-                            <td>To Date</td>
-                            <td></td>
-                        </tr>
-                       <tr>
-                            <td>
-                                 <asp:DropDownList ID="ddlCompanyList" ClientIDMode="Static" CssClass="form-control inline_form_text_box_width" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCompanyList_SelectedIndexChanged"  >              
-                                 </asp:DropDownList>
-                            </td>
-                           <td>
-                                <asp:DropDownList ID="ddlDepartmentList" CssClass="form-control inline_form_text_box_width" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlDivisionName_SelectedIndexChanged"></asp:DropDownList>
-                            </td>                        
-                            <td>
-                                <asp:DropDownList ID="ddlGrouping" CssClass="form-control inline_form_text_box_width" runat="server" ></asp:DropDownList>
-                            </td>
-                            <td>
-                                <asp:TextBox ID="txtCardNo" runat="server" CssClass="form-control inline_form_text_box_width" style="width:100px !important;" ClientIDMode="Static" MaxLength="12"></asp:TextBox>
-                            </td>
-                            <td>
-                                <asp:DropDownList runat="server" ID="ddlChoseYear" CssClass="form-control inline_form_text_box_width" style="width:100px !important;" AutoPostBack="True" OnSelectedIndexChanged="ddlChoseYear_SelectedIndexChanged"  ></asp:DropDownList>
-                            </td>
-                            <td>
-                                <asp:TextBox ID="txtFromDate" runat="server" CssClass="form-control inline_form_text_box_width" style="width: 100px !important;" ClientIDMode="Static" MaxLength="12" autocomplete="off"></asp:TextBox>
-                               <asp:CalendarExtender ID="txtFromDate_CalendarExtender" runat="server" Format="dd-MM-yyyy" TargetControlID="txtFromDate">
-                               </asp:CalendarExtender>
-                            </td>
-                            <td>
-                                <asp:TextBox ID="txtToDate" runat="server" CssClass="form-control inline_form_text_box_width" style="width: 100px !important;" ClientIDMode="Static" MaxLength="12" autocomplete="off"></asp:TextBox>
-                                <asp:CalendarExtender ID="txtToDate_CalendarExtender" runat="server"  Format="dd-MM-yyyy" TargetControlID="txtToDate">
-                                </asp:CalendarExtender>
-                            </td>
-                            <td><asp:Button runat="server" ID="btnSearch" CssClass="Lbutton" Text="Search" Width="75px" style="border:1px solid;" Height="34px" OnClick="btnSearch_Click"  /></td>
-                        </tr>
-                   </table>
-                        
-                     </div>
-                            </ContentTemplate>
-                        </asp:UpdatePanel>
-                      </div>
-                   
-
-                   <div class="loding_img">
-                       <asp:UpdateProgress ID="UpdateProgress1" runat="server">
-                                    <ProgressTemplate>
-                                        <span style=" font-family:'Times New Roman'; font-size:20px; color:green;font-weight:bold;float:left"><p>&nbsp;</p> </span> <br />
-                                        <img cursor:pointer; float:left" src="/images/loader-2.gif"/>  
-                                    </ProgressTemplate>
-                                </asp:UpdateProgress>
-                  </div>
-                </div>
-
-                    <div>
-
-                        <asp:UpdatePanel runat="server" ID="up2" UpdateMode="Conditional">
-                            <Triggers>
-                            </Triggers>
-                            <ContentTemplate>
-                                <asp:GridView ID="gvAdvanceInfo" runat="server" DataKeyNames="LoanID" Width="100%" HeaderStyle-BackColor="#ffa500" AutoGenerateColumns="false" HeaderStyle-Height="30px" HeaderStyle-Font-Bold="false" HeaderStyle-ForeColor="White" AllowPaging="True" OnPageIndexChanging="gvAdvanceInfo_PageIndexChanging" PageSize="25" OnRowDataBound="gvAdvanceInfo_RowDataBound" OnRowCommand="gvAdvanceInfo_RowCommand" >
-                                    <PagerStyle CssClass="gridview" Height="20px" />
-                                    <Columns>                                      
-                                        <asp:TemplateField ItemStyle-CssClass="center" HeaderText="SL">
-                                            <ItemTemplate>
-                                                <label><%# Container.DataItemIndex + 1 %></label>                                            </ItemTemplate>
-                                            <ItemStyle HorizontalAlign="Center" />
-                                        </asp:TemplateField>                                  
-                                        <asp:BoundField DataField="EmpCardNo" HeaderText="Card No" Visible="true" ItemStyle-HorizontalAlign="center" ItemStyle-Height="26px" />
-                                        <asp:BoundField DataField="EmpName" HeaderText="Name" Visible="true" ItemStyle-HorizontalAlign="center" ItemStyle-Height="26px" />
-                                        <asp:BoundField DataField="LoanAmount" HeaderText="Loan" Visible="true" ItemStyle-HorizontalAlign="center" ItemStyle-Height="26px" />                                        
-                                        <asp:BoundField DataField="InstallmentAmount" HeaderText="Ins.Amount" Visible="true" ItemStyle-HorizontalAlign="center" ItemStyle-Height="26px" />
-                                        <asp:BoundField DataField="DeductFrom" HeaderText="Deduct Start From"  ItemStyle-HorizontalAlign="center" ItemStyle-Height="26px" />   
-                                        <asp:BoundField DataField="PaidAmount" HeaderText="Paid"  ItemStyle-HorizontalAlign="center" ItemStyle-Height="26px" />    
-                                        <asp:BoundField DataField="DueAmount" HeaderText="Due"  ItemStyle-HorizontalAlign="center" ItemStyle-Height="26px" />      
-                                      
-
-                                         <asp:TemplateField>
-                                  <HeaderTemplate>
-                                      Edit
-                                  </HeaderTemplate>
-                                  <ItemTemplate>
-                                      <asp:Button runat="server" ID="btnAlter" Text="Edit" Font-Bold="true" CommandName="alter" CssClass="btn btn-primary" CommandArgument='<%# Eval("EmpId") %>' />
-                                  </ItemTemplate>
-                                   <ItemStyle HorizontalAlign="Center" />
-                              </asp:TemplateField>
-                                           <asp:TemplateField>
-                                  <HeaderTemplate>
-                                      Refund
-                                  </HeaderTemplate>
-                                  <ItemTemplate>
-                                      <asp:Button runat="server" ID="btnRefund" Text="Refund" Font-Bold="true" CommandName="refund" CssClass="btn btn-refund text-white" CommandArgument='<%# Eval("EmpId") %>' OnClientClick="return confirm('Are you sure you want to refund it?');" />
-                                  </ItemTemplate>
-                                   <ItemStyle HorizontalAlign="Center" />
-                              </asp:TemplateField>
-
-                                        <asp:TemplateField>
-                                  <HeaderTemplate>
-                                      Waive
-                                  </HeaderTemplate>
-                                  <ItemTemplate>
-                                      <asp:Button runat="server" ID="btnWaive" Text="Waive" Font-Bold="true" CommandName="waive" CssClass="btn btn-waive text-white" CommandArgument='<%# Eval("EmpId") %>' OnClientClick="return confirm('Are you sure you want to waive it?');" />
-                                  </ItemTemplate>
-                                   <ItemStyle HorizontalAlign="Center" />
-                              </asp:TemplateField>
-                                        <asp:TemplateField>
-                                  <HeaderTemplate>
-                                      Paid
-                                  </HeaderTemplate>
-                                  <ItemTemplate>
-                                      <asp:Button runat="server" ID="btnPaid" Text="Paid" Font-Bold="true" CommandName="paid" CssClass="btn btn-paid text-white" CommandArgument='<%# Eval("EmpId") %>' OnClientClick="return confirm('Are you sure you want to paid it?');" />
-                                  </ItemTemplate>
-                                   <ItemStyle HorizontalAlign="Center" />
-                              </asp:TemplateField>
-                                         <asp:TemplateField>
-                                  <HeaderTemplate>
-                                      Delete
-                                  </HeaderTemplate>
-                                  <ItemTemplate>
-                                      <asp:Button runat="server" ID="btnRemove" Text="Delete" Font-Bold="true" CommandName="remove" CssClass="btn btn-danger" CommandArgument='<%#((GridViewRow)Container).RowIndex %>' />
-                                  </ItemTemplate>
-                                   <ItemStyle HorizontalAlign="Center" />
-                              </asp:TemplateField>
-                                    </Columns>
-                                    <SelectedRowStyle BackColor="Yellow" />
-                                </asp:GridView>
-                            </ContentTemplate>
-                        </asp:UpdatePanel>
-                    </div>             
-                </div>
-
-            </div>
-        </div>
-        
         <script type="text/javascript">            
             function InputValidationBasket() {
                 try {

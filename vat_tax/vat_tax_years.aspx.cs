@@ -98,7 +98,10 @@ namespace SigmaERP.vat_tax
                 if (txtToMonth.Text.Trim().Length < 7)
                 { lblMessage.InnerText = "warning-> Please, select valid To Month !"; txtToMonth.Focus(); return; }
                 if (ddlGenerateType.SelectedIndex==0)
-                { lblMessage.InnerText = "warning-> Please, enter valid Order no !"; ddlGenerateType.Focus(); return; }
+                { lblMessage.InnerText = "warning-> Please, select Generation Type !"; ddlGenerateType.Focus(); return; }
+                DateTime from = MonthOf(txtFromMonth.Text), to = MonthOf(txtToMonth.Text);
+                if (to < from || TaxRules.IncomeYearOf(from) != TaxRules.IncomeYearOf(to))
+                { lblMessage.InnerText = "warning-> From and To month must be inside one income year (July to June) !"; txtToMonth.Focus(); return; }
                 //------------------------------------------------------------------------------------------------
                 if (btnSave.Text == "Update")
                 {
@@ -109,10 +112,12 @@ namespace SigmaERP.vat_tax
                     Save();
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
         private void Save()
         {
+            if (ViewState["__WriteAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
+            lblMessage.InnerText = "error->Could not save. Please check the values.";
             try
             {
 
@@ -126,10 +131,12 @@ namespace SigmaERP.vat_tax
                     lblMessage.InnerText = "success->Successfully Save";
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
         private void Update()
         {
+            if (ViewState["__UpdateAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
+            lblMessage.InnerText = "error->Could not save. Please check the values.";
             try
             {
 
@@ -144,7 +151,7 @@ namespace SigmaERP.vat_tax
                     allClear();
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
 
         protected void gvvatraxrateSettings_RowCommand(object sender, GridViewCommandEventArgs e)
@@ -165,17 +172,18 @@ namespace SigmaERP.vat_tax
                     if (ViewState["__UpdateAction__"].Equals("0"))
                     {
                         btnSave.Enabled = false;
-                        btnSave.CssClass = "";
+                        btnSave.CssClass = "tax-btn tax-btn-primary";
                     }
                     else
                     {
                         btnSave.Enabled = true;
-                        btnSave.CssClass = "Pbutton";
+                        btnSave.CssClass = "tax-btn tax-btn-primary";
                     }
 
                 }
                 else if (e.CommandName.Equals("deleterow"))
                 {
+                    if (ViewState["__DeletAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
                     int rIndex = Convert.ToInt32(e.CommandArgument.ToString());
 
                     SQLOperation.forDeleteRecordByIdentifier("VatTax_Years", "TaxId", gvvatraxrateSettings.DataKeys[rIndex].Values[0].ToString(), sqlDB.connection);
@@ -188,8 +196,13 @@ namespace SigmaERP.vat_tax
 
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
+        protected void btnNew_Click(object sender, EventArgs e)
+        {
+            allClear();
+        }
+
         private void allClear()
         {
             txtFromMonth.Text = "";
@@ -198,12 +211,12 @@ namespace SigmaERP.vat_tax
             if (ViewState["__WriteAction__"].Equals("0"))
             {
                 btnSave.Enabled = false;
-                btnSave.CssClass = "";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
             }
             else
             {
                 btnSave.Enabled = true;
-                btnSave.CssClass = "Pbutton";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
             }
             btnSave.Text = "Save";
         }
@@ -213,19 +226,24 @@ namespace SigmaERP.vat_tax
             {
                 ViewState["__getSL__"] = getSL;
                 ddlCompanyName.SelectedValue = getCompanyId;
-                txtFromMonth.Text = gvvatraxrateSettings.Rows[rIndex].Cells[0].Text;
-                txtToMonth.Text = gvvatraxrateSettings.Rows[rIndex].Cells[1].Text;
+                txtFromMonth.Text = HttpUtility.HtmlDecode(gvvatraxrateSettings.Rows[rIndex].Cells[0].Text).Trim();
+                txtToMonth.Text = HttpUtility.HtmlDecode(gvvatraxrateSettings.Rows[rIndex].Cells[1].Text).Trim();
                 ddlGenerateType.SelectedValue = getGenerateType;
-               // txtOrder.Text = gvvatraxrateSettings.Rows[rIndex].Cells[3].Text;
+               // txtOrder.Text = HttpUtility.HtmlDecode(gvvatraxrateSettings.Rows[rIndex].Cells[3].Text).Trim();
             }
             catch { }
         }
 
+        private static DateTime MonthOf(string text)
+        {
+            return DateTime.ParseExact("01-" + text.Trim(), "dd-MM-yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         private string getTaxYears()
         {
-            DateTime FMonth = DateTime.Parse("01-"+txtFromMonth.Text);
-           // DateTime TMonth = DateTime.Parse("01-" + txtToMonth.Text);
-            return FMonth.Year.ToString()+"-"+FMonth.AddYears(1).Year.ToString();
+            // an income year is July to June, so January 2027 belongs to 2026-2027
+            int year = TaxRules.IncomeYearOf(MonthOf(txtFromMonth.Text));
+            return year + "-" + (year + 1);
         }
 
         protected void ddlCompanyName_SelectedIndexChanged(object sender, EventArgs e)
@@ -241,8 +259,6 @@ namespace SigmaERP.vat_tax
             {
                 if (e.Row.RowType == DataControlRowType.DataRow)
                 {
-                    e.Row.Attributes["onmouseover"] = "javascript:SetMouseOver(this)";
-                    e.Row.Attributes["onmouseout"] = "javascript:SetMouseOut(this)";
                 }
             }
             catch { }
@@ -277,14 +293,14 @@ namespace SigmaERP.vat_tax
             if (ViewState["__WriteAction__"].ToString().Equals("0"))
             {
                 btnSave.Enabled = false;
-                btnSave.CssClass = "";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
 
 
             }
             else
             {
                 btnSave.Enabled = true;
-                btnSave.CssClass = "Pbutton";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
             }
 
         }

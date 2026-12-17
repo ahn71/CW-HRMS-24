@@ -85,11 +85,8 @@ namespace SigmaERP.personnel
                 if (ViewState["__LineORGroupDependency__"].ToString().Equals("False"))
                     classes.commonTask.LoadGrouping(ddlGrouping, ViewState["__CompanyId__"].ToString());
 
-                string condition = AccessControl.getDataAccessCondition(ViewState["__CompanyId__"].ToString(),"0");
-                string query = "Select EmpDutyType,CompanyId,EmpId, EmpCardNo+' ('+EmpProximityNo+')' as EmpCardNo,EmpName,convert(varchar(11),EmpJoiningDate,105) as EmpJoiningDate,UnitName,DptName,DsgName,SftName, convert(varchar(11),EmpShiftStartDate,105) as EmpShiftStartDate,EmpStatusName,EmpType,ISNULL(WeekendType,'Regular') as WeekendType,ISNULL(PunchSource,'') as PunchSource From v_EmployeeDetails where EmpStatus in ('1','8') and IsActive='1' and " + condition + " order by DptCode, CustomOrdering";
-
-
-                 LoadAllEmployeeList(query);
+                ViewState[EmployeeListSourceKey] = "default";
+                LoadAllEmployeeList(GetDefaultEmployeeListQuery());
                 if (!classes.commonTask.HasBranch())
                     ddlCompanyList.Enabled = false;
                 ddlCompanyList.SelectedValue = ViewState["__CompanyId__"].ToString();
@@ -161,7 +158,7 @@ namespace SigmaERP.personnel
             {
                 DataTable dt = new DataTable();
                 sqlDB.fillDataTable(cmd, dt);
-                Session[EmployeeListCacheSessionKey] = dt;
+                Session[EmployeeListCacheKey] = dt;
                 dt = ApplySearchAnyFilter(dt);
 
                 gvForApprovedList.DataSource = dt;
@@ -207,7 +204,7 @@ namespace SigmaERP.personnel
                 
                 
 
-                string query = "Select EmpDutyType,CompanyId, EmpId,EmpCardNo+' ('+EmpProximityNo+')' as EmpCardNo,EmpName,convert(varchar(11),EmpJoiningDate,105) as EmpJoiningDate,UnitName,DptName,DsgName,SftName, convert(varchar(11),EmpShiftStartDate,105) as EmpShiftStartDate,EmpStatusName,EmpType,ISNULL(WeekendType,'Regular') as WeekendType,ISNULL(PunchSource,'') as PunchSource From v_EmployeeDetails where ";
+                string query = "Select EmpDutyType,CompanyId, EmpId,EmpCardNo,ISNULL(EmpProximityNo,'') as EmpProximityNo,EmpName,convert(varchar(11),EmpJoiningDate,105) as EmpJoiningDate,UnitName,DptName,DsgName,SftName, convert(varchar(11),EmpShiftStartDate,105) as EmpShiftStartDate,EmpStatusName,EmpType,ISNULL(WeekendType,'Regular') as WeekendType,ISNULL(PunchSource,'') as PunchSource From v_EmployeeDetails where ";
                 string queryCondition = "";
                 DataTable dt = new DataTable();
                 // 0.Search by Compnay
@@ -406,8 +403,13 @@ namespace SigmaERP.personnel
                 // data access applies to every search branch, including the department-only ones above
                 query += "1=1" + AccessControl.getEmpAccessCondition() + " and " + queryCondition;
                 sqlDB.fillDataTable(query,dt=new DataTable());
-                Session[EmployeeListCacheSessionKey] = dt;
+                Session[EmployeeListCacheKey] = dt;
+                ViewState[EmployeeListSourceKey] = "search";
+                DataTable allRows = dt;
                 dt = ApplySearchAnyFilter(dt);
+                pTotalEmployee.InnerText = txtSearchAny.Text.Trim().Length > 0
+                    ? "Found -> " + dt.Rows.Count + " of " + allRows.Rows.Count
+                    : "Total Running -> " + allRows.Rows.Count;
 
                 //-----------------------------------------
                 if (dt.Rows.Count == 0)
@@ -425,6 +427,52 @@ namespace SigmaERP.personnel
         }
         // Last list loaded by the filters (unfiltered by "Search Any Name"), so typing can filter it without re-querying.
         private const string EmployeeListCacheSessionKey = "__EmployeeListAllRows__";
+        // Which query produced the cached list: "default" (first load), "refresh" or "search". Used to rebuild it if the session cache is lost.
+        private const string EmployeeListSourceKey = "__EmployeeListSource__";
+
+        // One cache per opened page (id kept in ViewState), so two browser tabs with different filters never mix their data.
+        private string EmployeeListCacheKey
+        {
+            get
+            {
+                string id = ViewState["__EmployeeListCacheId__"] as string;
+                if (string.IsNullOrEmpty(id))
+                {
+                    id = Guid.NewGuid().ToString("N");
+                    ViewState["__EmployeeListCacheId__"] = id;
+                }
+                return EmployeeListCacheSessionKey + id;
+            }
+        }
+
+        private string GetDefaultEmployeeListQuery()
+        {
+            string condition = AccessControl.getDataAccessCondition(ViewState["__CompanyId__"].ToString(), "0");
+            return "Select EmpDutyType,CompanyId,EmpId, EmpCardNo,ISNULL(EmpProximityNo,'') as EmpProximityNo,EmpName,convert(varchar(11),EmpJoiningDate,105) as EmpJoiningDate,UnitName,DptName,DsgName,SftName, convert(varchar(11),EmpShiftStartDate,105) as EmpShiftStartDate,EmpStatusName,EmpType,ISNULL(WeekendType,'Regular') as WeekendType,ISNULL(PunchSource,'') as PunchSource From v_EmployeeDetails where EmpStatus in ('1','8') and IsActive='1' and " + condition + " order by DptCode, CustomOrdering";
+        }
+
+        private string GetRefreshEmployeeListQuery()
+        {
+            return "Select EmpDutyType,CompanyId,EmpId, EmpCardNo,ISNULL(EmpProximityNo,'') as EmpProximityNo,EmpName,convert(varchar(11),EmpJoiningDate,105) as EmpJoiningDate,UnitName,DptName,DsgName,SftName, convert(varchar(11),EmpShiftStartDate,105) as EmpShiftStartDate,EmpStatusName,EmpType,ISNULL(WeekendType,'Regular') as WeekendType,ISNULL(PunchSource,'') as PunchSource From v_EmployeeDetails where EmpStatus in ('1','8') and IsActive='1' and ActiveSalary='True' and CompanyId='" + ViewState["__CompanyId__"].ToString() + "' order by EmpCardNo";
+        }
+
+        // Full list currently loaded in the grid (all pages, before "Search any name").
+        // Rebuilt with the same query if the session cache has expired.
+        private DataTable GetLoadedEmployeeList()
+        {
+            DataTable allRows = Session[EmployeeListCacheKey] as DataTable;
+            if (allRows != null) return allRows;
+
+            string source = ViewState[EmployeeListSourceKey] as string;
+            if (source == "refresh")
+                LoadAllEmployeeList(GetRefreshEmployeeListQuery());
+            else if (source == "search")
+                SearchingInEmployeeList();
+            else
+                LoadAllEmployeeList(GetDefaultEmployeeListQuery());
+
+            return Session[EmployeeListCacheKey] as DataTable;
+        }
 
         protected void btnSearchAny_Click(object sender, EventArgs e)
         {
@@ -436,7 +484,7 @@ namespace SigmaERP.personnel
 
         private bool BindEmployeeListFromCache()
         {
-            DataTable allRows = Session[EmployeeListCacheSessionKey] as DataTable;
+            DataTable allRows = Session[EmployeeListCacheKey] as DataTable;
             if (allRows == null) return false;
 
             DataTable dt = ApplySearchAnyFilter(allRows);
@@ -514,13 +562,16 @@ namespace SigmaERP.personnel
                     //string EmpCardno = gvEmployeeList.Rows[Convert.ToInt32(e.CommandArgument)].Cells[2].Text.ToString();
                     //sqlDB.fillDataTable("Select EmpCardNo From Personnel_EmpCurrentStatus where EmpId='" + getId + "'", dt = new DataTable());
                     ////string EmpCardno = dt.Rows[0].ItemArray[0].ToString();
-                    DeleteEmployee(getId);
-                    gvForApprovedList.Rows[rIndex].Visible = false;
+                    if (DeleteEmployee(getId))
+                    {
+                        gvForApprovedList.Rows[rIndex].Visible = false;
+                        RemoveEmployeeFromCache(getId);
+                    }
                 }
             }
             catch { }
         }
-        private void DeleteEmployee(string EmpId)
+        private bool DeleteEmployee(string EmpId)
         {
             try
             {
@@ -528,10 +579,142 @@ namespace SigmaERP.personnel
                 int result = (int)deletecmd.ExecuteNonQuery();
                if (result > 0)
                 {
-                    lblMessage.InnerText = "success-> Successfully Deleted.";       
+                    lblMessage.InnerText = "success-> Successfully Deleted.";
+                    return true;
                 }
             }
             catch { }
+            return false;
+        }
+
+        // Keep the cached list in step with the database so a deleted employee is not exported.
+        private void RemoveEmployeeFromCache(string empId)
+        {
+            DataTable allRows = Session[EmployeeListCacheKey] as DataTable;
+            if (allRows == null) return;
+            for (int i = allRows.Rows.Count - 1; i >= 0; i--)
+            {
+                if (allRows.Rows[i]["EmpId"].ToString() == empId)
+                    allRows.Rows.RemoveAt(i);
+            }
+        }
+
+        // Grid columns exported to Excel: header text -> data column (same order as the grid).
+        private static readonly string[,] EmployeeExportColumns =
+        {
+            { "Card No", "EmpCardNo" },
+            { "Reg. No", "EmpProximityNo" },
+            { "Name", "EmpName" },
+            { "Join Date", "EmpJoiningDate" },
+            { "Unit", "UnitName" },
+            { "Department", "DptName" },
+            { "Designation", "DsgName" },
+            { "Shift", "SftName" },
+            { "Type", "EmpType" },
+            { "Duty Type", "EmpDutyType" },
+            { "Punch Source", "PunchSource" },
+            { "Weekend Type", "WeekendType" }
+        };
+
+        // Exports every row of the current list (all pages, not only the page on screen).
+        // No filter -> the full list; with filters / "Search any name" -> exactly the filtered rows.
+        protected void btnExportExcel_Click(object sender, EventArgs e)
+        {
+            DataTable allRows;
+            try
+            {
+                allRows = GetLoadedEmployeeList();
+            }
+            catch (Exception ex)
+            {
+                lblMessage.InnerText = "error->" + ex.Message;
+                return;
+            }
+            if (allRows == null)
+            {
+                lblMessage.InnerText = "warning-> Employee list is not loaded. Please search again, then export.";
+                return;
+            }
+
+            DataTable dt = ApplySearchAnyFilter(allRows);
+            if (dt == null || dt.Rows.Count == 0)
+            {
+                lblMessage.InnerText = "warning-> No employee found to export.";
+                return;
+            }
+
+            byte[] file;
+            try
+            {
+                file = BuildEmployeeListExcel(dt);
+            }
+            catch (Exception ex)
+            {
+                lblMessage.InnerText = "error->" + ex.Message;
+                return;
+            }
+
+            string fileName = "EmployeeList_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".xlsx";
+            Response.Clear();
+            Response.ClearHeaders();
+            Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            Response.AddHeader("content-disposition", "attachment;filename=" + fileName);
+            Response.AddHeader("content-length", file.Length.ToString());
+            Response.BinaryWrite(file);
+            Response.Flush();
+            Response.SuppressContent = true; // keep the page HTML out of the downloaded file
+            HttpContext.Current.ApplicationInstance.CompleteRequest();
+        }
+
+        private byte[] BuildEmployeeListExcel(DataTable dt)
+        {
+            ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+            int dataColumns = EmployeeExportColumns.GetLength(0);
+            int columnCount = dataColumns + 1; // +1 for SL
+
+            using (ExcelPackage package = new ExcelPackage())
+            {
+                ExcelWorksheet ws = package.Workbook.Worksheets.Add("Employee List");
+
+                ws.Cells[1, 1].Value = "SL";
+                for (int c = 0; c < dataColumns; c++)
+                    ws.Cells[1, c + 2].Value = EmployeeExportColumns[c, 0];
+
+                ExcelRange header = ws.Cells[1, 1, 1, columnCount];
+                header.Style.Font.Bold = true;
+                header.Style.Font.Color.SetColor(Color.White);
+                header.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                header.Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#750000"));
+                header.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+                int r = 2;
+                foreach (DataRow row in dt.Rows)
+                {
+                    ws.Cells[r, 1].Value = r - 1;
+                    for (int c = 0; c < dataColumns; c++)
+                    {
+                        string column = EmployeeExportColumns[c, 1];
+                        // Written as text exactly as the grid shows it (keeps card no leading zeros and dd-MM-yyyy dates).
+                        ws.Cells[r, c + 2].Value = dt.Columns.Contains(column) && row[column] != DBNull.Value
+                            ? row[column].ToString()
+                            : "";
+                    }
+                    r++;
+                }
+
+                int lastRow = r - 1;
+                ws.Cells[2, 2, lastRow, columnCount].Style.Numberformat.Format = "@";
+                ExcelRange table = ws.Cells[1, 1, lastRow, columnCount];
+                table.Style.Border.Top.Style = ExcelBorderStyle.Thin;
+                table.Style.Border.Bottom.Style = ExcelBorderStyle.Thin;
+                table.Style.Border.Left.Style = ExcelBorderStyle.Thin;
+                table.Style.Border.Right.Style = ExcelBorderStyle.Thin;
+                table.AutoFilter = true;
+                ws.View.FreezePanes(2, 1);
+                table.AutoFitColumns();
+
+                return package.GetAsByteArray();
+            }
         }
 
         protected void ddlCompanyList_SelectedIndexChanged(object sender, EventArgs e)
@@ -577,25 +760,30 @@ namespace SigmaERP.personnel
         protected void btnClear_Click(object sender, EventArgs e)
         {
             allClear();
+            // The search box was cleared, so show the whole loaded list again (grid = export).
+            gvForApprovedList.PageIndex = 0;
+            Session["pageNumber"] = 0;
+            BindEmployeeListFromCache();
         }
 
         protected void btnRefresh_Click(object sender, EventArgs e)
         {
             txtSearchAny.Text = "";
-            LoadAllEmployeeList("Select EmpDutyType,CompanyId,EmpId, EmpCardNo+' ('+EmpProximityNo+')' as EmpCardNo,EmpName,convert(varchar(11),EmpJoiningDate,105) as EmpJoiningDate,UnitName,DptName,DsgName,SftName, convert(varchar(11),EmpShiftStartDate,105) as EmpShiftStartDate,EmpStatusName,EmpType,ISNULL(WeekendType,'Regular') as WeekendType,ISNULL(PunchSource,'') as PunchSource From v_EmployeeDetails where EmpStatus in ('1','8') and IsActive='1' and ActiveSalary='True' and CompanyId='" + ViewState["__CompanyId__"].ToString() + "' order by EmpCardNo"); 
+            gvForApprovedList.PageIndex = 0;
+            Session["pageNumber"] = 0;
+            ViewState[EmployeeListSourceKey] = "refresh";
+            LoadAllEmployeeList(GetRefreshEmployeeListQuery());
             loadYear();
             allClear();
         }
 
         protected void gvForApprovedList_PageIndexChanging(object sender, GridViewPageEventArgs e)
         {
-            // While searching, page through the searched rows instead of re-running the filters.
-            if (txtSearchAny.Text.Trim().Length > 0)
-            {
-                gvForApprovedList.PageIndex = e.NewPageIndex;
-                Session["pageNumber"] = e.NewPageIndex;
-                if (BindEmployeeListFromCache()) return;
-            }
+            // Page through the rows already loaded, so every page belongs to the same list (the one the
+            // export uses) instead of re-running the filters with whatever is typed in them now.
+            gvForApprovedList.PageIndex = e.NewPageIndex;
+            Session["pageNumber"] = e.NewPageIndex;
+            if (BindEmployeeListFromCache()) return;
             try
             {
                 SearchingInEmployeeList();

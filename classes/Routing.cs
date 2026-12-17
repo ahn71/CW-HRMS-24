@@ -319,6 +319,10 @@ namespace SigmaERP.classes
                 //}
 
 
+                // Route names must be unique (case-insensitive): skip a duplicate module name
+                // instead of failing the whole application start.
+                if (string.IsNullOrWhiteSpace(moduleRoute.ModuleName) || routes[moduleRoute.ModuleName] != null)
+                    continue;
                 routes.MapPageRoute(moduleRoute.ModuleName, rootURL + moduleRoute.Url, moduleRoute.PhysicalLocation);
 
 
@@ -332,6 +336,8 @@ namespace SigmaERP.classes
                 //    routes.MapPageRoute(permissionRoute.PermissionName, rootURL + permissionRoute.Url, permissionRoute.PhysicalLocation);
 
                 //}
+                if (string.IsNullOrWhiteSpace(permissionRoute.PermissionName) || routes[permissionRoute.PermissionName] != null)
+                    continue;
                 routes.MapPageRoute(permissionRoute.PermissionName, rootURL + permissionRoute.Url, permissionRoute.PhysicalLocation);
 
 

@@ -19,9 +19,6 @@ namespace SigmaERP.vat_tax
         //permission(View=406 Add=407 Update=408)
         protected void Page_Load(object sender, EventArgs e)
         {
-            ViewState["__ReadAction__"] = "0";
-            ViewState["__WriteAction__"] = "0";
-            ViewState["__UpdateAction__"] = "0";
 
             int[] pagePermission = { 406,407,408 };
             sqlDB.connectionString = Glory.getConnectionString();
@@ -29,6 +26,9 @@ namespace SigmaERP.vat_tax
             lblMessage.InnerText = "";
             if (!IsPostBack)
             {
+                ViewState["__ReadAction__"] = "0";
+                ViewState["__WriteAction__"] = "0";
+                ViewState["__UpdateAction__"] = "0";
                 int[] userPagePermition = AccessControl.hasPermission(pagePermission);
                 if (!userPagePermition.Any())
                     Response.Redirect(Routing.defualtUrl);
@@ -95,12 +95,12 @@ namespace SigmaERP.vat_tax
                     if (ViewState["__UpdateAction__"].Equals("0"))
                     {
                         btnSave.Enabled = false;
-                        btnSave.CssClass = "";
+                        btnSave.CssClass = "tax-btn tax-btn-primary";
                     }
                     else
                     {
                         btnSave.Enabled = true;
-                        btnSave.CssClass = "Pbutton";
+                        btnSave.CssClass = "tax-btn tax-btn-primary";
                     }
                     btnSave.Text = "Update";
 
@@ -195,6 +195,7 @@ namespace SigmaERP.vat_tax
 
         private void saveAllowanceSettings()
         {
+            if (ViewState["__WriteAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
 
             try
             {
@@ -216,6 +217,7 @@ namespace SigmaERP.vat_tax
 
         private void updateAllowanceSettings(string AlCalId)
         {
+            if (ViewState["__UpdateAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
             try
             {
 
@@ -351,7 +353,6 @@ namespace SigmaERP.vat_tax
                 }
                 else if (SalaryType.Equals("Gross"))
                 {
-                    trBasic.Visible = true;
                     rblBasic.Enabled = false;
                     rblBasic.SelectedIndex = 2;
                     rblHouseRent.Enabled = false;
@@ -413,12 +414,12 @@ namespace SigmaERP.vat_tax
                 if (ViewState["__WriteAction__"].Equals("0"))
                 {
                     btnSave.Enabled = false;
-                    btnSave.CssClass = "";
+                    btnSave.CssClass = "tax-btn tax-btn-primary";
                 }
                 else
                 {
                     btnSave.Enabled = true;
-                    btnSave.CssClass = "Pbutton";
+                    btnSave.CssClass = "tax-btn tax-btn-primary";
                 }
                 btnSave.Text = "Save";
             }
@@ -436,8 +437,6 @@ namespace SigmaERP.vat_tax
             {
                 if (e.Row.RowType == DataControlRowType.DataRow)
                 {
-                    e.Row.Attributes["onmouseover"] = "javascript:SetMouseOver(this)";
-                    e.Row.Attributes["onmouseout"] = "javascript:SetMouseOut(this)";
 
                     if (e.Row.Cells[1].Text == "t")
                     {
@@ -525,7 +524,7 @@ namespace SigmaERP.vat_tax
                     loadAllowanceCalculationSettings(gvSalaryCalculationList.DataKeys[rIndex].Value.ToString());
                     btnSave.Enabled = true;
                     btnSave.Text = "Update";
-                    btnSave.CssClass = "Pbutton";
+                    btnSave.CssClass = "tax-btn tax-btn-primary";
                 }
             }
             catch { }
@@ -613,7 +612,7 @@ namespace SigmaERP.vat_tax
                         txtConvience.MaxLength = 5;
                         lblConvience.Text = " ( ৳ )";
                         lblConvience.ForeColor = System.Drawing.Color.DarkGreen;
-                        txtBasic.Enabled = true;
+                        txtConvience.Enabled = true;
                     }
                     else if (dt.Rows[0]["ConvenceAllownce"].ToString() == "2")
                     {
@@ -726,6 +725,8 @@ namespace SigmaERP.vat_tax
 
         private void SaveHRD_AllownceSetting()
         {
+            if (ViewState["__WriteAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
+            lblMessage.InnerText = "error->Could not save. Please check the values.";
             try
             {
                 string[] getColumns = { "AlCalId", "BasicAllowance", "MedicalAllownce", "FoodAllownce", "ConvenceAllownce", "HouseRent", "TechnicalAllowance", "PFAllowance", "OthersAllowance", "Year", "UserId" };
@@ -737,14 +738,13 @@ namespace SigmaERP.vat_tax
                     loadHRD_AllownceSetting(ddlCompanyList2.SelectedValue);
                 }
             }
-            catch (Exception ex)
-            {
-
-            }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
 
         private void Update_HRD_AllownceSetting()
         {
+            if (ViewState["__UpdateAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
+            lblMessage.InnerText = "error->Could not save. Please check the values.";
             try
             {
                 string[] getColumns = { "AlCalId", "BasicAllowance", "MedicalAllownce", "FoodAllownce", "ConvenceAllownce", "HouseRent", "TechnicalAllowance", "PFAllowance", "OthersAllowance", "Year", "UserId" };
@@ -756,10 +756,7 @@ namespace SigmaERP.vat_tax
                     loadHRD_AllownceSetting(ddlCompanyList2.SelectedValue);
                 }
             }
-            catch (Exception ex)
-            {
-
-            }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
 
         private void loadHRD_AllownceSetting(string companyId)
@@ -812,7 +809,7 @@ namespace SigmaERP.vat_tax
                     loadAllowanceCalculationAmountSettings(gvAllowanceAmountList.DataKeys[rIndex].Value.ToString(), rIndex);
                     btnSave2.Enabled = true;
                     btnSave2.Text = "Update";
-                    btnSave2.CssClass = "PButton";
+                    btnSave2.CssClass = "tax-btn tax-btn-primary";
                 }
             }
             catch { }
@@ -831,24 +828,23 @@ namespace SigmaERP.vat_tax
                 txtOthers.Text = (gvAllowanceAmountList.Rows[rIndex].Cells[7].Text == "0") ? "" : gvAllowanceAmountList.Rows[rIndex].Cells[7].Text;
                 txtPF.Text = (gvAllowanceAmountList.Rows[rIndex].Cells[8].Text == "0") ? "" : gvAllowanceAmountList.Rows[rIndex].Cells[8].Text;
                 rblEmployeeType2.SelectedValue = gvAllowanceAmountList.DataKeys[rIndex].Values[2].ToString();
-                lblSalaryType.Text = gvAllowanceAmountList.Rows[rIndex].Cells[11].Text;
+                lblSalaryType.Text = HttpUtility.HtmlDecode(gvAllowanceAmountList.Rows[rIndex].Cells[11].Text).Trim();
                 rblEmployeeType2.Enabled = false;
                 ViewState["__AllownceId__"] = AllownceId;
                 if (ViewState["__UpdateAction__"].Equals("0"))
                 {
                     btnSave2.Enabled = false;
-                    btnSave2.CssClass = "";
+                    btnSave2.CssClass = "tax-btn tax-btn-primary";
                 }
                 else
                 {
                     btnSave2.Enabled = true;
-                    btnSave2.CssClass = "Pbutton";
+                    btnSave2.CssClass = "tax-btn tax-btn-primary";
                 }
                 btnSave2.Text = "Update";
                 SetConstrant();
             }
-            catch (Exception ex)
-            { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
 
         private void ClearAmountBox()
@@ -869,12 +865,12 @@ namespace SigmaERP.vat_tax
                 if (ViewState["__WriteAction__"].Equals("0"))
                 {
                     btnSave2.Enabled = false;
-                    btnSave2.CssClass = "";
+                    btnSave2.CssClass = "tax-btn tax-btn-primary";
                 }
                 else
                 {
                     btnSave2.Enabled = true;
-                    btnSave2.CssClass = "Pbutton";
+                    btnSave2.CssClass = "tax-btn tax-btn-primary";
                 }
                 btnSave2.Text = "Save";
             }
@@ -891,16 +887,16 @@ namespace SigmaERP.vat_tax
             {
                 btnSave.Enabled = false;
                 btnSave2.Enabled = false;
-                btnSave.CssClass = "";
-                btnSave2.CssClass = "";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
+                btnSave2.CssClass = "tax-btn tax-btn-primary";
 
             }
             else
             {
                 btnSave.Enabled = true;
                 btnSave2.Enabled = true;
-                btnSave.CssClass = "Pbutton";
-                btnSave2.CssClass = "Pbutton";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
+                btnSave2.CssClass = "tax-btn tax-btn-primary";
             }
 
         }

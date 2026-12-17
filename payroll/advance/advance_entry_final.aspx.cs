@@ -366,7 +366,7 @@ namespace SigmaERP.payroll.advance
             {
                 lblMessage.InnerText = "success->Successfully Submitted.";
                 clearLoan();
-                Response.Redirect("/payroll/advance/advance_entry.aspx", false);
+                Response.Redirect("/hrms/advance/advance", false);
             }
         }
         private int _SaveLoanInfo()
@@ -598,7 +598,7 @@ namespace SigmaERP.payroll.advance
                     SaveAttachDocument(ViewState["__LoanID__"].ToString());
                 //    lblMessage.InnerText = "success-> Successfully "+msg;
                 ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "showMessage('Successfully "+ msg + "', 'success');", true);
-                Response.Redirect("/payroll/advance/advance_entry.aspx", false);
+                Response.Redirect("/hrms/advance/advance", false);
                 }
 
             }

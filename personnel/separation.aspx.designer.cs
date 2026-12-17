@@ -112,24 +112,6 @@ namespace SigmaERP.personnel {
         protected global::System.Web.UI.UpdatePanel up1;
         
         /// <summary>
-        /// trCompany control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTableRow trCompany;
-        
-        /// <summary>
-        /// td1 control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTableCell td1;
-        
-        /// <summary>
         /// ddlCompany control.
         /// </summary>
         /// <remarks>
@@ -137,15 +119,6 @@ namespace SigmaERP.personnel {
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlCompany;
-        
-        /// <summary>
-        /// tdCardNo control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTableCell tdCardNo;
         
         /// <summary>
         /// ddlEmpCardNo control.
@@ -247,24 +220,6 @@ namespace SigmaERP.personnel {
         protected global::System.Web.UI.UpdatePanel up2;
         
         /// <summary>
-        /// tdCompany control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTableCell tdCompany;
-        
-        /// <summary>
-        /// tddlcompany control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTableCell tddlcompany;
-        
-        /// <summary>
         /// ddlSearchCompany control.
         /// </summary>
         /// <remarks>
@@ -274,13 +229,13 @@ namespace SigmaERP.personnel {
         protected global::System.Web.UI.WebControls.DropDownList ddlSearchCompany;
         
         /// <summary>
-        /// txtSearchEmp control.
+        /// ddlSearchEmp control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtSearchEmp;
+        protected global::System.Web.UI.WebControls.DropDownList ddlSearchEmp;
         
         /// <summary>
         /// btnFind control.
@@ -319,15 +274,6 @@ namespace SigmaERP.personnel {
         protected global::AjaxControlToolkit.TabPanel tabSeperationList;
         
         /// <summary>
-        /// tr2 control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTableRow tr2;
-        
-        /// <summary>
         /// ddlCompanyCurrentList control.
         /// </summary>
         /// <remarks>
@@ -337,13 +283,13 @@ namespace SigmaERP.personnel {
         protected global::System.Web.UI.WebControls.DropDownList ddlCompanyCurrentList;
         
         /// <summary>
-        /// txtCardNoSpFilter control.
+        /// ddlEmpFilterList control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtCardNoSpFilter;
+        protected global::System.Web.UI.WebControls.DropDownList ddlEmpFilterList;
         
         /// <summary>
         /// btnSplSearch control.
@@ -373,15 +319,6 @@ namespace SigmaERP.personnel {
         protected global::AjaxControlToolkit.TabPanel tabSeperationActivation;
         
         /// <summary>
-        /// tr1 control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTableRow tr1;
-        
-        /// <summary>
         /// ddlCompanyListActive control.
         /// </summary>
         /// <remarks>
@@ -391,13 +328,13 @@ namespace SigmaERP.personnel {
         protected global::System.Web.UI.WebControls.DropDownList ddlCompanyListActive;
         
         /// <summary>
-        /// txtEmpCardNo control.
+        /// ddlEmpFilterActivation control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtEmpCardNo;
+        protected global::System.Web.UI.WebControls.DropDownList ddlEmpFilterActivation;
         
         /// <summary>
         /// txtFromDate control.
@@ -472,15 +409,6 @@ namespace SigmaERP.personnel {
         protected global::AjaxControlToolkit.TabPanel TabPanel2;
         
         /// <summary>
-        /// tr3 control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTableRow tr3;
-        
-        /// <summary>
         /// ddlCompanyListActiveLog control.
         /// </summary>
         /// <remarks>
@@ -490,13 +418,13 @@ namespace SigmaERP.personnel {
         protected global::System.Web.UI.WebControls.DropDownList ddlCompanyListActiveLog;
         
         /// <summary>
-        /// txtCardnoActive control.
+        /// ddlEmpFilterLog control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtCardnoActive;
+        protected global::System.Web.UI.WebControls.DropDownList ddlEmpFilterLog;
         
         /// <summary>
         /// btnSearchLog control.

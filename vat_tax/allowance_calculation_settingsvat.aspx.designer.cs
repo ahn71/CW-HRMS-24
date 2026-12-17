@@ -49,24 +49,6 @@ namespace SigmaERP.vat_tax {
         protected global::System.Web.UI.UpdatePanel UpdatePanel5;
         
         /// <summary>
-        /// tcContainer control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::AjaxControlToolkit.TabContainer tcContainer;
-        
-        /// <summary>
-        /// tab1 control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::AjaxControlToolkit.TabPanel tab1;
-        
-        /// <summary>
         /// ddlCompanyList control.
         /// </summary>
         /// <remarks>
@@ -85,15 +67,6 @@ namespace SigmaERP.vat_tax {
         protected global::System.Web.UI.WebControls.RadioButtonList rblEmpType;
         
         /// <summary>
-        /// salarytype control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTableRow salarytype;
-        
-        /// <summary>
         /// rblSalaryType control.
         /// </summary>
         /// <remarks>
@@ -101,15 +74,6 @@ namespace SigmaERP.vat_tax {
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.RadioButtonList rblSalaryType;
-        
-        /// <summary>
-        /// trBasic control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTableRow trBasic;
         
         /// <summary>
         /// rblBasic control.
@@ -209,15 +173,6 @@ namespace SigmaERP.vat_tax {
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.GridView gvSalaryCalculationList;
-        
-        /// <summary>
-        /// tab2 control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::AjaxControlToolkit.TabPanel tab2;
         
         /// <summary>
         /// ddlCompanyList2 control.

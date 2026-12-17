@@ -283,7 +283,10 @@
                             </th>
                             <th>
                                 <asp:Button ID="btnClear" CssClass="Mbutton" runat="server" Text="Clear" OnClick="btnClear_Click" />
-                           <th> 
+                            <th>
+                                <input type="button" class="Mbutton" value="Monthly Bulk" onclick="location.href = '/attendance/manual_attendance_monthly.aspx';" />
+                            </th>
+                           <th>
                                <asp:Button ID="Button3" runat="server" Text="Close" PostBackUrl="~/attendance_default.aspx" CssClass="Mbutton" />
                            </th>
                                 <th>

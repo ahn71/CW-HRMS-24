@@ -43,17 +43,18 @@ namespace SigmaERP.payroll.salary
 
                     txtGenerateMonth.Visible = true;
                 ddlMonthID.Visible = false;
+                loadEmpTypeCheckList();
                 setPrivilege(userPagePermition);
                 // classes.commonTask.loadEmpTypeInRadioButtonList(rbEmpTypeList);
                 Session["__CID__"] = ddlCompanyList.SelectedValue;
-                classes.Employee.LoadEmpCardNoWithNameByCompanyRShift(ddlEmpCardNo, ddlCompanyList.SelectedValue);
+                classes.Employee.LoadEmpCardNoProximityWithNameByCompany(ddlEmpCardNo, ddlCompanyList.SelectedValue);
 
                 //if (classes.Payroll.Office_IsGarments()) IsGarments = true;
                 //else IsGarments = false;
                 if (!classes.commonTask.HasBranch())
                     ddlCompanyList.Enabled = false;
                 ddlCompanyList.SelectedValue = ViewState["__CompanyId__"].ToString();
-                classes.Employee.LoadEmpCardNoWithNameByCompanyRShift(ddlEmpCardNo, ddlCompanyList.SelectedValue);
+                classes.Employee.LoadEmpCardNoProximityWithNameByCompany(ddlEmpCardNo, ddlCompanyList.SelectedValue);
                 ViewState["___IsGerments__"] = classes.Payroll.Office_IsGarments();
                 if (ViewState["___IsGerments__"].ToString().Equals("False"))
                 {
@@ -137,19 +138,31 @@ namespace SigmaERP.payroll.salary
                     string[] MonthYear = ddlMonthID.SelectedValue.Split('-');
                     SelectDate = DateTime.DaysInMonth(int.Parse(MonthYear[1]), int.Parse(MonthYear[0])).ToString() + "-" + MonthYear[0] + "-" + MonthYear[1];
                 }
-                result = sp.salaryProcessing(rblProcessOn.SelectedValue, ViewState["__UserId__"].ToString(), CompanyId, EmpID, SelectDate, ckbPF.Checked, ckbSpecialGrossPer.Checked, txtSpecialGrossPer.Text.Trim(), ckbAdvanceDeduction.Checked, ckbStampDeduction.Checked, ckbLateDeduction.Checked, txtExceptedEmpCardNo.Text.Trim(), ViewState["__salaryGenerateFor__"].ToString());
+                else
+                {
+                    DateTime toDate;
+                    if (!DateTime.TryParseExact(SelectDate, "dd-MM-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out toDate))
+                    {
+                        lblMessage.InnerText = "warning->Please select a valid date (dd-MM-yyyy)";
+                        return;
+                    }
+                }
+                // checked employee types only; nothing checked = all types
+                string empTypeIds = string.Join(",", cblEmpType.Items.Cast<ListItem>().Where(i => i.Selected).Select(i => i.Value));
+                result = sp.salaryProcessing(rblProcessOn.SelectedValue, ViewState["__UserId__"].ToString(), CompanyId, EmpID, SelectDate, ckbPF.Checked, ckbSpecialGrossPer.Checked, txtSpecialGrossPer.Text.Trim(), ckbAdvanceDeduction.Checked, ckbStampDeduction.Checked, ckbLateDeduction.Checked, txtExceptedEmpCardNo.Text.Trim(), ViewState["__salaryGenerateFor__"].ToString(), empTypeIds);
             }
 
             // processing returns "" on success, ",EmpId,EmpId" for employees that failed, or an error message
+            string notes = sp.Warnings.Count > 0 ? " | " + string.Join(" | ", sp.Warnings) : "";
             if (string.IsNullOrEmpty(result))
             {
                 if (sp.ProcessedCount > 0)
-                    lblMessage.InnerText = "success->Salary processed successfully for " + sp.ProcessedCount + " employee(s)";
+                    lblMessage.InnerText = (notes == "" ? "success->" : "warning->") + "Salary processed successfully for " + sp.ProcessedCount + " employee(s)" + notes;
                 else
-                    lblMessage.InnerText = "warning->No employee found to process";
+                    lblMessage.InnerText = "warning->No employee found to process" + notes;
             }
             else if (result.StartsWith(","))
-                lblMessage.InnerText = "warning->Salary processed for " + sp.ProcessedCount + " employee(s), but failed for EmpId: " + result.Trim(',');
+                lblMessage.InnerText = "warning->Salary processed for " + sp.ProcessedCount + " employee(s), but failed for EmpId: " + result.Trim(',') + notes;
             else
                 lblMessage.InnerText = "error->" + result;
 
@@ -1479,7 +1492,7 @@ namespace SigmaERP.payroll.salary
         protected void ddlCompanyList_SelectedIndexChanged(object sender, EventArgs e)
         {
 
-            classes.Employee.LoadEmpCardNoWithNameByCompanyRShift(ddlEmpCardNo, ddlCompanyList.SelectedValue);
+            classes.Employee.LoadEmpCardNoProximityWithNameByCompany(ddlEmpCardNo, ddlCompanyList.SelectedValue);
             if (rbGenaratingType.SelectedValue == "0")
             {
                 ddlEmpCardNo.Enabled = false;
@@ -1561,6 +1574,22 @@ namespace SigmaERP.payroll.salary
                 lblMessage.InnerText = "error->" + ex.Message;
             }
         }
+        private void loadEmpTypeCheckList()
+        {
+            try
+            {
+                DataTable dtTypes = new DataTable();
+                sqlDB.fillDataTable("select EmpTypeId,EmpType from HRD_EmployeeType order by EmpTypeId", dtTypes);
+                cblEmpType.DataSource = dtTypes;
+                cblEmpType.DataTextField = "EmpType";
+                cblEmpType.DataValueField = "EmpTypeId";
+                cblEmpType.DataBind();
+            }
+            catch (Exception ex)
+            {
+                lblMessage.InnerText = "error->" + ex.Message;
+            }
+        }
         protected string GetEmpTypeHeaderCells()
         {
             return string.Concat(dtEmpTypes.Rows.Cast<DataRow>().Select(r => "<th scope=\"col\">" + HttpUtility.HtmlEncode(r["EmpType"].ToString()) + "</th>"));
@@ -1626,7 +1655,7 @@ namespace SigmaERP.payroll.salary
             try
             {
                 ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
-                classes.Employee.LoadEmpCardNoWithNameByCompanyRShiftForSeperationEmp(ddlEmpCardNo, ddlCompanyList.SelectedValue, ddlMonthID.SelectedValue == " " ? "" : Convert.ToDateTime(ddlMonthID.SelectedValue).ToString("yyyy-MM"));
+                classes.Employee.LoadEmpCardNoProximityWithNameForSeperationEmp(ddlEmpCardNo, ddlCompanyList.SelectedValue, ddlMonthID.SelectedValue == " " ? "" : Convert.ToDateTime(ddlMonthID.SelectedValue).ToString("yyyy-MM"));
                 imgLoading.Visible = false;
             }
             catch { }
@@ -1638,14 +1667,16 @@ namespace SigmaERP.payroll.salary
             {
                 txtGenerateMonth.Visible = true;
                 ddlMonthID.Visible = false;
-                classes.Employee.LoadEmpCardNoWithNameByCompanyRShift(ddlEmpCardNo, ddlCompanyList.SelectedValue);
+                classes.Employee.LoadEmpCardNoProximityWithNameByCompany(ddlEmpCardNo, ddlCompanyList.SelectedValue);
             }
             else
             {
                 txtGenerateMonth.Visible = false;
                 ddlMonthID.Visible = true;
-                classes.Employee.LoadEmpCardNoWithNameByCompanyRShiftForSeperationEmp(ddlEmpCardNo, ddlCompanyList.SelectedValue, ddlMonthID.SelectedValue == " " ? "" : Convert.ToDateTime(ddlMonthID.SelectedValue).ToString("yyyy-MM"));
+                classes.Employee.LoadEmpCardNoProximityWithNameForSeperationEmp(ddlEmpCardNo, ddlCompanyList.SelectedValue, ddlMonthID.SelectedValue == " " ? "" : Convert.ToDateTime(ddlMonthID.SelectedValue).ToString("yyyy-MM"));
             }
+            // employee type filter is used by Regular and Separation processing only
+            trEmpType.Visible = rblProcessOn.SelectedValue != "2";
             rbGenaratingType.SelectedValue = "0";
             ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
         }

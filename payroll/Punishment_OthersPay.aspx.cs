@@ -63,8 +63,8 @@ namespace SigmaERP.payroll
                 ddlCompanyList.SelectedValue = ViewState["__CompanyId__"].ToString();
                 ddlCompanyList2.SelectedValue = ViewState["__CompanyId__"].ToString();
 
-                classes.Employee.LoadEmpCardNoForPayrollwithEmpId(ddlEmpCardNo, ddlCompanyList.SelectedValue);
-                classes.Employee.LoadEmpCardNoForPayrollwithEmpId(ddlEmpCardNo2, ddlCompanyList2.SelectedValue);
+                LoadEmpCardNoWithProximity(ddlEmpCardNo, ddlCompanyList.SelectedValue);
+                LoadEmpCardNoWithProximity(ddlEmpCardNo2, ddlCompanyList2.SelectedValue);
 
                 loadPunishment();
                 loadotherpay();
@@ -89,14 +89,39 @@ namespace SigmaERP.payroll
         }
         protected void ddlCompanyList_SelectedIndexChanged(object sender, EventArgs e)
         {
-            classes.Employee.LoadEmpCardNoForPayrollwithEmpId(ddlEmpCardNo, ddlCompanyList.SelectedValue);
+            LoadEmpCardNoWithProximity(ddlEmpCardNo, ddlCompanyList.SelectedValue);
             loadPunishment();
 
         }
         protected void ddlCompanyList2_SelectedIndexChanged(object sender, EventArgs e)
         {
-            classes.Employee.LoadEmpCardNoForPayrollwithEmpId(ddlEmpCardNo2, ddlCompanyList2.SelectedValue);
+            LoadEmpCardNoWithProximity(ddlEmpCardNo2, ddlCompanyList2.SelectedValue);
 
+        }
+
+        // Card No dropdown text: "CardNo [ProximityNo] Name" so the select2 search finds an employee by card, proximity or name
+        private void LoadEmpCardNoWithProximity(DropDownList dl, string companyId)
+        {
+            try
+            {
+                DataTable dtEmp = new DataTable();
+                using (SqlCommand cmd = new SqlCommand(
+                    "SELECT EmpId, LTRIM(RTRIM(CONVERT(nvarchar(50), EmpCardNo))) " +
+                    " + CASE WHEN ISNULL(LTRIM(RTRIM(EmpProximityNo)),'') = '' THEN '' ELSE ' [' + LTRIM(RTRIM(EmpProximityNo)) + ']' END " +
+                    " + ' ' + ISNULL(EmpName,'') AS EmpCardNo " +
+                    "FROM Personnel_EmployeeInfo WHERE CompanyId = @CompanyId AND EmpStatus IN ('1','8') ORDER BY Personnel_EmployeeInfo.EmpCardNo",
+                    sqlDB.connection))
+                {
+                    cmd.Parameters.AddWithValue("@CompanyId", companyId ?? "");
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd)) da.Fill(dtEmp);
+                }
+                dl.DataSource = dtEmp;
+                dl.DataTextField = "EmpCardNo";
+                dl.DataValueField = "EmpId";
+                dl.DataBind();
+                dl.Items.Insert(0, new ListItem(string.Empty, "0"));
+            }
+            catch { }
         }
         static DataTable dt_AllowanceSettings = new DataTable();
        
@@ -145,7 +170,7 @@ namespace SigmaERP.payroll
                 {
 
                     // lblMessage.InnerText = "error->Unable to Submit.";
-                    ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow(error,'Unable to Submit.');", true);
+                    ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow('error','Unable to Submit.');", true);
                 }
 
             }
@@ -153,7 +178,7 @@ namespace SigmaERP.payroll
             {
                
                 //  lblMessage.InnerText = "error->Unable to Submit."; 
-                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow(error,'Unable to Submit.');", true);
+                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow('error','Unable to Submit.');", true);
             }
 
         }
@@ -186,7 +211,7 @@ namespace SigmaERP.payroll
                 {
 
                     // lblMessage.InnerText = "error->Unable to Submit.";
-                    ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow(error,'Unable to Update.');", true);
+                    ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow('error','Unable to Update.');", true);
                 }
 
             }
@@ -194,7 +219,7 @@ namespace SigmaERP.payroll
             {
 
                 //  lblMessage.InnerText = "error->Unable to Submit."; 
-                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow(error,'Unable to Submit.');", true);
+                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow('error','Unable to Submit.');", true);
             }
 
         }
@@ -208,18 +233,85 @@ namespace SigmaERP.payroll
                 var items = GetAdjustmentItems();
 
                 if (items == null || items.Count == 0)
+                {
+                    ShowAdjImportError("No adjustment row found to import.", true);
                     return;
+                }
+
+                List<string> errors = ValidateAdjustmentItems(items);
+                if (errors.Count > 0)
+                {
+                    // nothing is saved when any row is invalid
+                    string message = "Import stopped, nothing saved. " + string.Join(" | ", errors.Take(5));
+                    if (errors.Count > 5) message += " | ... and " + (errors.Count - 5) + " more row(s).";
+                    ShowAdjImportError(message, true);
+                    return;
+                }
 
                 BulkInsertAdjustment(items, ddlCompanyList.SelectedValue);
-                gvpunishment.DataBind();
+                hdnAdjImportJson.Value = "";
                 loadPunishment();
-                ScriptManager.RegisterStartupScript(this, GetType(),"adjImportDone", "hideAdjExcelPreviewModalFromServer(); SaveSuccess();",true);
+                ScriptManager.RegisterStartupScript(this, GetType(), "adjImportDone",
+                    "hideAdjExcelPreviewModalFromServer(); adjNotify('success->" + items.Count + " adjustment row(s) imported successfully.'); load();", true);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript( this,GetType(),  "adjImportError","hideAdjExcelPreviewModalFromServer(); UnableSave();",
-                    true);
-            } 
+                ShowAdjImportError("Unable to save: " + ex.Message, false);
+            }
+        }
+
+        // keepModal = true: preview stays open so the user can fix the file / rows and submit again
+        private void ShowAdjImportError(string message, bool keepModal)
+        {
+            string js = (keepModal ? "resetAdjSubmitFromServer();" : "hideAdjExcelPreviewModalFromServer();")
+                + "adjNotify('error->" + HttpUtility.JavaScriptStringEncode(message) + "'); load();";
+            ScriptManager.RegisterStartupScript(this, GetType(), "adjImportError", js, true);
+        }
+
+        // Checks every row and normalizes AdjustmentType ("Addition"/"Deduction") and MonthName ("MM-yyyy") in place
+        private List<string> ValidateAdjustmentItems(List<BulkAdjustmentItem> items)
+        {
+            var errors = new List<string>();
+            for (int i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                var rowErrors = new List<string>();
+
+                item.EmpId = (item.EmpId ?? "").Trim();
+                item.PName = (item.PName ?? "").Trim();
+                item.MonthName = NormalizeMonthName(item.MonthName);
+                item.AdjustmentType = NormalizeAdjustmentType(item.AdjustmentType);
+
+                if (item.EmpId.Length == 0) rowErrors.Add("employee not found");
+                if (item.AdjustmentType.Length == 0) rowErrors.Add("AdjusmentType must be Addition or Deduction");
+                if (item.PName.Length == 0) rowErrors.Add("AdjustmentName is empty");
+                else if (item.PName.Length > 200) rowErrors.Add("AdjustmentName is longer than 200 characters");
+                if (item.PAmount <= 0) rowErrors.Add("Amount must be greater than 0");
+                if (item.MonthName.Length == 0) rowErrors.Add("MontName must be like 11-2026");
+
+                if (rowErrors.Count > 0)
+                    errors.Add("Row " + (i + 1) + (string.IsNullOrEmpty(item.CardNo) ? "" : " (" + item.CardNo + ")") + ": " + string.Join(", ", rowErrors));
+            }
+            return errors;
+        }
+
+        private string NormalizeAdjustmentType(string value)
+        {
+            string key = (value ?? "").Trim().ToLower();
+            if (key == "addition" || key == "add") return "Addition";
+            if (key == "deduction" || key == "deduct") return "Deduction";
+            return "";
+        }
+
+        // Accepts "MM-yyyy", "M-yyyy", "MM/yyyy"; returns "MM-yyyy" (format used by salary processing) or "" when invalid
+        private string NormalizeMonthName(string value)
+        {
+            string text = (value ?? "").Trim().Replace('/', '-');
+            DateTime month;
+            if (DateTime.TryParseExact(text, new[] { "MM-yyyy", "M-yyyy" }, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out month))
+                return month.ToString("MM-yyyy");
+            return "";
         }
  
 
@@ -346,7 +438,9 @@ namespace SigmaERP.payroll
                ddlPurpuse.SelectedValue = gvpunishment.Rows[rIndex].Cells[3].Text;
                txtPAmount.Text = gvpunishment.Rows[rIndex].Cells[5].Text;
                txtmonthname.Text = gvpunishment.Rows[rIndex].Cells[6].Text;
-               rdType.SelectedValue = gvpunishment.Rows[rIndex].Cells[4].Text;
+               // Type column is a badge (TemplateField), so the value comes from the DataKey
+               string adjType = Convert.ToString(gvpunishment.DataKeys[rIndex].Values["AdjustmentType"]);
+               rdType.SelectedValue = adjType == "Addition" ? "Addition" : "Deduction";
               
 
 
@@ -403,7 +497,7 @@ namespace SigmaERP.payroll
                 {
 
                     // lblMessage.InnerText = "error->Unable to Submit.";
-                    ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow(error,'Unable to Submit.');", true);
+                    ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow('error','Unable to Submit.');", true);
                 }
 
             }
@@ -411,7 +505,7 @@ namespace SigmaERP.payroll
             {
 
                 //  lblMessage.InnerText = "error->Unable to Submit."; 
-                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow(error,'Unable to Submit.');", true);
+                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow('error','Unable to Submit.');", true);
             }
 
         }
@@ -453,7 +547,7 @@ namespace SigmaERP.payroll
                 {
 
                     // lblMessage.InnerText = "error->Unable to Submit.";
-                    ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow(error,'Unable to Update.');", true);
+                    ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow('error','Unable to Update.');", true);
                 }
 
             }
@@ -461,7 +555,7 @@ namespace SigmaERP.payroll
             {
 
                 //  lblMessage.InnerText = "error->Unable to Submit."; 
-                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow(error,'Unable to Submit.');", true);
+                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "Messageshow('error','Unable to Submit.');", true);
             }
 
         }
@@ -487,7 +581,7 @@ namespace SigmaERP.payroll
 
                     gvotherspay.Rows[rIndex].BackColor = System.Drawing.Color.Yellow;
                     ViewState["__preRIndex__"] = rIndex;
-                    setValueToControl2(rIndex, gvotherspay.DataKeys[rIndex].Values[0].ToString(), gvotherspay.DataKeys[rIndex].Values[1].ToString(), gvpunishment.DataKeys[rIndex].Values[2].ToString());
+                    setValueToControl2(rIndex, gvotherspay.DataKeys[rIndex].Values[0].ToString(), gvotherspay.DataKeys[rIndex].Values[1].ToString(), gvotherspay.DataKeys[rIndex].Values[2].ToString());
                     btnSave2.Text = "Update";
                     if (ViewState["__UpdateAction__"].Equals("0"))
                     {
@@ -554,24 +648,25 @@ namespace SigmaERP.payroll
         {
             DataTable dt = CreateAdjustmentDataTable(items, companyId);
 
-            sqlDB.connectionString = Glory.getConnectionString();
-            sqlDB.connectDB();
-
-            using (SqlBulkCopy bulk = new SqlBulkCopy(sqlDB.connection))
+            // own connection + internal transaction: either every row is saved or none,
+            // and the page's shared sqlDB connection stays open for loadPunishment()
+            using (SqlConnection connection = new SqlConnection(Glory.getConnectionString()))
             {
-                bulk.DestinationTableName = "Payroll_Punishment";
+                connection.Open();
+                using (SqlBulkCopy bulk = new SqlBulkCopy(connection, SqlBulkCopyOptions.UseInternalTransaction, null))
+                {
+                    bulk.DestinationTableName = "Payroll_Punishment";
 
-                bulk.ColumnMappings.Add("CompanyId", "CompanyId");
-                bulk.ColumnMappings.Add("EmpId", "EmpId");
-                bulk.ColumnMappings.Add("PName", "PName");
-                bulk.ColumnMappings.Add("PAmount", "PAmount");
-                bulk.ColumnMappings.Add("MonthName", "MonthName");
-                bulk.ColumnMappings.Add("AdjustmentType", "AdjustmentType");
+                    bulk.ColumnMappings.Add("CompanyId", "CompanyId");
+                    bulk.ColumnMappings.Add("EmpId", "EmpId");
+                    bulk.ColumnMappings.Add("PName", "PName");
+                    bulk.ColumnMappings.Add("PAmount", "PAmount");
+                    bulk.ColumnMappings.Add("MonthName", "MonthName");
+                    bulk.ColumnMappings.Add("AdjustmentType", "AdjustmentType");
 
-                bulk.WriteToServer(dt);
+                    bulk.WriteToServer(dt);
+                }
             }
-
-            sqlDB.closeDB();
         }
 
         private DataTable CreateAdjustmentDataTable(List<BulkAdjustmentItem> items, string companyId)
@@ -601,6 +696,7 @@ namespace SigmaERP.payroll
 
         protected class BulkAdjustmentItem
         {
+            public string CardNo { get; set; }   // only used in error messages
             public string EmpId { get; set; }
             public string PName { get; set; }
             public decimal PAmount { get; set; }

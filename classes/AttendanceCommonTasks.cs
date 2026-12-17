@@ -518,7 +518,7 @@ namespace SigmaERP.classes
 
         public DataTable GetExternalPunch(DateTime StartShiftime,DateTime EndShiftdateTime,string empId)
         {
-            string query= "select ei.EmpProximityNo as CardNo,FORMAT(PunchTime,'yyyy-MM-dd HH:mm:ss') as PunchTime from tblAttExternalPunchRecords ep inner join Personnel_EmployeeInfo ei on ep.EmpId=ei.EmpId where PunchTime>= '"+ StartShiftime.ToString("yyy-MM-dd HH:mm:ss") + "'   and PunchTime<= '"+ EndShiftdateTime.ToString("yyyy-MM-dd HH:mm:ss") + "' and ep.EmpId='" + empId + "'";
+            string query= "select ei.EmpProximityNo as CardNo,FORMAT(PunchTime,'yyyy-MM-dd HH:mm:ss') as PunchTime from tblAttExternalPunchRecords ep inner join Personnel_EmployeeInfo ei on ep.EmpId=ei.EmpId where PunchTime>= '"+ StartShiftime.ToString("yyy-MM-dd HH:mm:ss") + "'   and PunchTime<= '"+ EndShiftdateTime.ToString("yyyy-MM-dd HH:mm:ss") + "' and ep.EmpId='" + empId + "' and isnull(ep.status,1)=1"; // approved external punches only (0 pending, 2 rejected)
             ///dt = new DataTable();
             //dt = CRUD.ExecuteReturnDataTable(query);
             return CRUD.ExecuteReturnDataTable(query);
@@ -706,7 +706,8 @@ namespace SigmaERP.classes
             //}
             return _attRecord;
         }
-        public AttendanceRecord GetAttStatus(AttendanceRecord _attRecord, DateTime LogInTime, DateTime LogOutTime,ShiftDTO shiftInfo, TimeSpan MinWorkingTime, TimeSpan MinOverTime, bool OnePunchPresent, string DutyType,string specialcase,bool halfDayLeave)
+        // skipMinWorkingTime: company has no minimum working time rule (PKG) - every present/late day is payable
+        public AttendanceRecord GetAttStatus(AttendanceRecord _attRecord, DateTime LogInTime, DateTime LogOutTime,ShiftDTO shiftInfo, TimeSpan MinWorkingTime, TimeSpan MinOverTime, bool OnePunchPresent, string DutyType,string specialcase,bool halfDayLeave, bool skipMinWorkingTime = false)
             {
             //DateTime RosterStartTime = DateTime.Parse(rosterInfo[1]); 
             //DateTime RosterEndTime = DateTime.Parse(rosterInfo[2]);
@@ -844,6 +845,10 @@ namespace SigmaERP.classes
                         _attRecord.TotalOverTime = totalOTTime.ToString();//total over time 
                     }
                 }
+
+            // no minimum working time: present or late (even short stay / single punch) is a payable day
+            if (skipMinWorkingTime && (_attRecord.AttStatus == "P" || _attRecord.AttStatus == "L"))
+                _attRecord.PaybleDays = "1";
 
             if (specialcase != null)
             {

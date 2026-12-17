@@ -58,15 +58,6 @@ namespace SigmaERP.vat_tax {
         protected global::System.Web.UI.WebControls.RadioButtonList rbGenaratingType;
         
         /// <summary>
-        /// tblGenerateType control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTable tblGenerateType;
-        
-        /// <summary>
         /// ddlCompanyList control.
         /// </summary>
         /// <remarks>
@@ -85,6 +76,15 @@ namespace SigmaERP.vat_tax {
         protected global::System.Web.UI.WebControls.DropDownList ddlTaxYears;
         
         /// <summary>
+        /// pnlEmployee control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlEmployee;
+        
+        /// <summary>
         /// ddlEmpCardNo control.
         /// </summary>
         /// <remarks>
@@ -92,15 +92,6 @@ namespace SigmaERP.vat_tax {
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlEmpCardNo;
-        
-        /// <summary>
-        /// imgLoading control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Image imgLoading;
         
         /// <summary>
         /// btnGenerate control.
@@ -112,21 +103,57 @@ namespace SigmaERP.vat_tax {
         protected global::System.Web.UI.WebControls.Button btnGenerate;
         
         /// <summary>
-        /// Button3 control.
+        /// UpdateProgress1 control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.Button Button3;
+        protected global::System.Web.UI.UpdateProgress UpdateProgress1;
         
         /// <summary>
-        /// lblM control.
+        /// pnlResult control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblM;
+        protected global::System.Web.UI.WebControls.Panel pnlResult;
+        
+        /// <summary>
+        /// lblDone control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblDone;
+        
+        /// <summary>
+        /// lblProblem control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblProblem;
+        
+        /// <summary>
+        /// lblTotal control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblTotal;
+        
+        /// <summary>
+        /// gvProblems control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.GridView gvProblems;
     }
 }

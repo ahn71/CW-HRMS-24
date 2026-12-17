@@ -1,487 +1,96 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/payroll_nested.master" AutoEventWireup="true" CodeBehind="allowance_calculation_settingsvat.aspx.cs" Inherits="SigmaERP.vat_tax.allowance_calculation_settingsvat" %>
-<%@ Register Assembly="AjaxControlToolkit" Namespace="AjaxControlToolkit" TagPrefix="asp" %>
+﻿<%@ Page Title="Tax Allowance Settings" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="allowance_calculation_settingsvat.aspx.cs" Inherits="SigmaERP.vat_tax.allowance_calculation_settingsvat" %>
+<%@ Register Src="~/vat_tax/TaxNav.ascx" TagPrefix="tax" TagName="Nav" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-
-        <script type="text/javascript">
-
-        var oldgridcolor;
-        function SetMouseOver(element) {
-            oldgridcolor = element.style.backgroundColor;
-            element.style.backgroundColor = '#ffeb95';
-            element.style.cursor = 'pointer';
-            // element.style.textDecoration = 'underline';
-        }
-        function SetMouseOut(element) {
-            element.style.backgroundColor = oldgridcolor;
-            // element.style.textDecoration = 'none';
-
-        }
-    </script>
-
-    <style>
-        .rbl leabel {
-            margin-left:5px;
-        padding-right:10px;
-        }
-        .gv1 th {
-            text-align:center;
-        }
-    </style>
+    <link href="/style/vat-tax.css" rel="stylesheet" />
+    <script src="/scripts/vat-tax.js"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
-    <div class="row">
-        <div class="col-md-12">
-            <div class="ds_nagevation_bar">
-                <ul>
-                    <li><a href="/default.aspx">Dasboard</a></li>
-               
-                    <li><a class="seperator" href="#">/</a></li>
-                       <li><a href="<%= Session["__vattaxURl__"] %>">Vat Tax</a></li>
-                    <li><a class="seperator" href="#">/</a></li>
-                    <li><a href="#" class="ds_negevation_inactive Pactive">Allowance Calculation Settings</a></li>
-                </ul>
-            </div>
-        </div>
-    </div>
-     <asp:ScriptManager ID="ScriptManager1" runat="server"  ></asp:ScriptManager>
-    <asp:UpdatePanel ID="uplMessage" runat="server">
-        <ContentTemplate>
-            <p class="message" id="lblMessage" clientidmode="Static" runat="server"></p>
-        </ContentTemplate>
-    </asp:UpdatePanel>
-   <%-- <div class="employee_main_box">
-        
-        <div class="employee_box_header">
-            <h2 style="float: none">
-                <label id="lblEmpFormType" for="Employee">Salary Allowance Calculation Settings&nbsp; Panel</label></h2>
-        </div>
-        <div class="employee_box_body">
-         
-            <div class="employee_box_content">--%>
-     <div class="main_box Mbox">
-        <div class="main_box_header PBoxheader">
-            <h2 style="float: none">
-                <label id="lblEmpFormType" for="Employee">Income Tax Allowance Calculation Settings&nbsp; Panel</label></h2>
-        </div>
-    	<div class="main_box_body Pbody">
-            <div class="main_box_content">
-                
-                <div class="em_personal_info" id="divEmpPersonnelInfo" style="margin:0px">
-                    
-                    <asp:UpdatePanel ID="UpdatePanel5" runat="server">
-                        <Triggers>
-                                        
-                        </Triggers>
-                        <ContentTemplate>
-
-                               <asp:TabContainer runat="server" ID="tcContainer" CssClass="fancy fancy-green" ActiveTabIndex="0" >
-                <asp:TabPanel runat="server" HeaderText="Allowance Calculation Plan Settings" TabIndex="0"  ID="tab1" >
-                    <ContentTemplate>
-                        <center>
-                                <div>
-                                    <br />
-                                   <table>
-                                       <td>Company 
-                                        </td>
-                                        <td colspan="2">
-                                            <asp:DropDownList ID="ddlCompanyList" runat="server" OnSelectedIndexChanged="ddlCompanyList_SelectedIndexChanged" ClientIDMode="Static" AutoPostBack="true" CssClass="form-control select_width" Width="96%" >
-                                            </asp:DropDownList>
-                                        </td>
-                                       <tr>
-                                           <td>
-                                              Type
-                                           </td>
-                                           <td>:</td>
-                                           <td>
-                                               <asp:RadioButtonList Font-Bold="True" runat="server" RepeatDirection="Horizontal" ID="rblEmpType" >
-
-                                        </asp:RadioButtonList>
-                                           </td>
-                                       </tr>
-                                          <tr id="salarytype" runat="server">
-
-                                                <td runat="server">Salary Type
-                                                </td>
-                                                <td runat="server">:
-                                                </td>
-                                                <td runat="server">
-                                                  <asp:RadioButtonList ID="rblSalaryType" runat="server" Font-Bold="True" AutoPostBack="True" RepeatDirection="Horizontal" OnSelectedIndexChanged="rblSalaryType_SelectedIndexChanged">
-                                                      <asp:ListItem Value="Scale" Text="Scale" ></asp:ListItem>
-                                                      <asp:ListItem Value="Gross" Text="Gross"></asp:ListItem>
-                                                      <asp:ListItem Value="Gross Scale" Text="Gross Scale"></asp:ListItem>
-                                                  </asp:RadioButtonList> 
-                                                  
-                                                </td>
-                                            </tr>
-                                   </table>
-                                       
-                                        <br />
-                                   
-                               <table border="1">
-                                     <tr id="trBasic" runat="server">
-                                       <td runat="server">
-                                           Basic
-                                       </td>
-                                    
-                                       <td runat="server">
-                                           <asp:RadioButtonList runat="server" ID="rblBasic" CssClass="rbl" >
-                                               <asp:ListItem Text="Percentage (%)" Value="0"></asp:ListItem>
-                                             
-                                               <asp:ListItem Text="Amount (৳)" Value="1" ></asp:ListItem>
-                                               <asp:ListItem Text="Not Count" Value="2" ></asp:ListItem>
-                                           </asp:RadioButtonList>
-                                       </td>
-                                   </tr>
-                                   <tr>
-                                       <td>
-                                           House Rent
-                                       </td>
-                                    
-                                       <td>
-                                           <asp:RadioButtonList runat="server" ID="rblHouseRent" CssClass="rbl" >
-                                               <asp:ListItem Text="Percentage (%)" Value="0"></asp:ListItem>
-                                             
-                                              <asp:ListItem Text="Amount (৳)" Value="1" ></asp:ListItem>
-                                               <asp:ListItem Text="Not Count" Value="2" ></asp:ListItem>
-                                           </asp:RadioButtonList>
-                                       </td>
-                                   </tr>
-                                    <tr>
-                                       <td>
-                                           Medical
-                                       </td>
-                                      
-                                       <td>
-                                           <asp:RadioButtonList runat="server" ID="rblMedical" CssClass="rbl" >
-                                              <asp:ListItem Text="Percentage (%)" Value="0" ></asp:ListItem>
-                                               <asp:ListItem Text="Amount (৳)" Value="1" ></asp:ListItem>
-                                               <asp:ListItem Text="Not Count" Value="2" ></asp:ListItem>
-                                           </asp:RadioButtonList>
-                                       </td>
-                                   </tr>
-                                    <tr>
-                                       <td>
-                                          Food
-                                       </td>
-                                        
-                                       <td>
-                                           <asp:RadioButtonList runat="server" ID="rblFood" CssClass="rbl" >
-                                              <asp:ListItem Text="Percentage (%)" Value="0" ></asp:ListItem>
-                                               <asp:ListItem Text="Amount (৳)" Value="1" ></asp:ListItem>
-                                               <asp:ListItem Text="Not Count" Value="2" ></asp:ListItem>
-                                           </asp:RadioButtonList>
-                                       </td>
-                                   </tr>
-                                    <tr>
-                                       <td>
-                                           Convence
-                                       </td>
-                                     
-                                       <td>
-                                           <asp:RadioButtonList runat="server" ID="rblConvence" CssClass="rbl" >
-                                               <asp:ListItem Text="Percentage (%)" Value="0" ></asp:ListItem>
-                                              <asp:ListItem Text="Amount (৳)" Value="1" ></asp:ListItem>
-                                               <asp:ListItem Text="Not Count" Value="2" ></asp:ListItem>
-                                           </asp:RadioButtonList>
-                                       </td>
-                                   </tr>
-                                    <tr>
-                                       <td>
-                                          Technical
-                                       </td>
-                                      
-                                       <td>
-                                           <asp:RadioButtonList runat="server" ID="rblTechnical" CssClass="rbl" >
-                                             <asp:ListItem Text="Percentage (%)" Value="0" ></asp:ListItem>
-                                               <asp:ListItem Text="Amount (৳)" Value="1" ></asp:ListItem>
-                                               <asp:ListItem Text="Not Count" Value="2" ></asp:ListItem>
-                                           </asp:RadioButtonList>
-                                       </td>
-                                   </tr>
-                                    <tr>
-                                       <td>
-                                           Others
-                                       </td>
-                                   
-                                       <td>
-                                           <asp:RadioButtonList runat="server" ID="rblOthers" CssClass="rbl" >
-                                               <asp:ListItem Text="Percentage (%)" Value="0" ></asp:ListItem>
-                                               <asp:ListItem Text="Amount (৳)" Value="1" ></asp:ListItem>
-                                               <asp:ListItem Text="Not Count" Value="2" ></asp:ListItem>
-                                           </asp:RadioButtonList>
-                                       </td>
-                                   </tr>
-                                   <tr>
-                                       <td>
-                                           Provident Fund
-                                       </td>
-                                   
-                                       <td>
-                                           <asp:RadioButtonList runat="server" ID="rblProvident" CssClass="rbl" >
-                                               <asp:ListItem Text="Percentage (%)" Value="0" ></asp:ListItem>
-                                               <asp:ListItem Text="Amount (৳)" Value="1" ></asp:ListItem>
-                                               <asp:ListItem Text="Not Count" Value="2" ></asp:ListItem>
-                                           </asp:RadioButtonList>
-                                       </td>
-                                   </tr>
-
-                               </table>
-                           </div>
-                                <br />
-                               
-                                <div>
-                                   
-                                    <asp:Button runat="server" ID="btnSave" CssClass="Pbutton" Text="Save" Width="100px" OnClick="btnSave_Click" />
-                                     <asp:Button runat="server" ID="btnClear" CssClass="Pbutton" Text="Clear" Width="98px" OnClick="btnClear_Click" />
-                                     
-                                </div>
-                                </center>
-                        <br />
-                             <asp:GridView  runat="server" ID="gvSalaryCalculationList" CssClass="gv1" DataKeyNames="AlCalId" AutoGenerateColumns="False" PageSize="25" Width="100%" OnRowCommand="gvSalaryCalculationList_RowCommand" OnRowDataBound="gvSalaryCalculationList_RowDataBound" >
-                                            <Columns>
-                                              
-                                                <asp:TemplateField>
-                                                    <HeaderTemplate>SL</HeaderTemplate>
-                                                    <ItemTemplate >
-                                                        <%#Container.DataItemIndex+1 %>
-                                                    </ItemTemplate>
-                                                    <ItemStyle HorizontalAlign="Center" />
-                                                </asp:TemplateField>
-                                                <asp:BoundField DataField="BasicAllowance" HeaderText="Basic">
-                                                 <ItemStyle Font-Bold="True" HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                 <asp:BoundField DataField="MedicalAllownce" HeaderText="Medical">   
-
-                                                <ItemStyle HorizontalAlign="Center" />
-                                                </asp:BoundField>
-
-                                                <asp:BoundField DataField="FoodAllownce" HeaderText="Food">
-                                                 <ItemStyle Font-Bold="True" HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                 <asp:BoundField DataField="ConvenceAllownce" HeaderText="Convence">   
-
-                                                <ItemStyle HorizontalAlign="Center" />
-                                                </asp:BoundField>
-
-                                                <asp:BoundField DataField="TechnicalAllowance" HeaderText="Technical">
-                                                 <ItemStyle Font-Bold="True" HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                 <asp:BoundField DataField="HouseRent" HeaderText="House">   
-                                                   
-                                                <ItemStyle HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                   
-                                                <asp:BoundField DataField="OthersAllowance" HeaderText="Others">
-                                                <ItemStyle Font-Bold="True" HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                <asp:BoundField DataField="ProvidentFund" HeaderText="ProvidentFund">
-
-                                                <ItemStyle Font-Bold="True" HorizontalAlign="Center" />
-                                                </asp:BoundField>
-
-                                                <asp:BoundField DataField="EntryDate" HeaderText="Entry Date Time">
-                                                 <ItemStyle Font-Bold="True" ForeColor="Blue" HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                 <asp:BoundField DataField="EmpType" HeaderText="Type">   
-                                                <ItemStyle HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                <asp:BoundField DataField="SalaryType" HeaderText="Salary Type" >  
-                                                                                                
-                                                <ItemStyle HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                                                                
-                                                <asp:TemplateField HeaderText="Edit">
-                                               
-                                  <ItemTemplate >
-                                      <asp:Button ID="btnEdit" runat="server" CommandName="Alter" Width="55px" Height="30px" Font-Bold="true" ForeColor="green" Text="Edit" CommandArgument='<%#((GridViewRow)Container).RowIndex%>' />
-                                  </ItemTemplate>
-                                                    <HeaderStyle HorizontalAlign="Center" Width="30px" />
-                              </asp:TemplateField>
-                                            </Columns>
-                                            <HeaderStyle BackColor="#ffa500" ForeColor="White" Height="28px" />
-                                        </asp:GridView>
-                    </ContentTemplate>
-                </asp:TabPanel>
-                                   <asp:TabPanel ID="tab2" runat="server" HeaderText="Allowance Calculation Amount Settings" TabIndex="1" >
-                                       <ContentTemplate>
-                                           <br />
-                                           <center>
-                                   <table>
-                                        <td>Company 
-                                        </td>
-                                        <td colspan="2">
-                                            <asp:DropDownList ID="ddlCompanyList2" runat="server" OnSelectedIndexChanged="ddlCompanyList2_SelectedIndexChanged" ClientIDMode="Static" AutoPostBack="true" CssClass="form-control select_width" Width="96%" >
-                                            </asp:DropDownList>
-                                        </td>
-                                       <tr>
-                                           <td>
-                                              Emp Type
-                                           </td>
-                                           <td>:</td>
-                                           <td>
-                                               <asp:RadioButtonList AutoPostBack="True" Font-Bold="True" runat="server" OnSelectedIndexChanged="rblEmpType2_SelectedIndexChanged" RepeatDirection="Horizontal" ID="rblEmployeeType2">
-
-                                        </asp:RadioButtonList>
-                                           </td>
-                                       </tr>
-                                       <tr>
-                                           <td>Salary Type </td>
-                                           <td>:</td>
-                                           <td>
-                                               <asp:Label  ID="lblSalaryType" runat="server" Font-Bold="True"></asp:Label>
-                                           </td>
-                                       </tr>
-                                         
-                                   </table>
-                                               <br />
-                                               <table border="1">
-                                                   <tr>
-                                                       <td>Basic<asp:Label runat="server" ID="lblBasic" Font-Bold="True"></asp:Label></td>
-                                                      
-                                                       <td>
-                                                           <asp:TextBox ID="txtBasic" runat="server"  ClientIDMode="Static" CssClass="form-control text_box_width_2" style="text-align:center;font-weight:bold;"></asp:TextBox>
-                                                       </td>
-                                                   </tr>
-                                                    <tr>
-                                                       <td>Medical <asp:Label runat="server" ID="lblMedical" Font-Bold="True"></asp:Label> </td>
-                                                      
-                                                       <td>
-                                                           <asp:TextBox ID="txtMedical" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width_2" style="text-align:center;font-weight:bold;"></asp:TextBox>
-                                                       </td>
-                                                   </tr>
-                                                    <tr>
-                                                       <td>Food<asp:Label runat="server" ID="lblFood" Font-Bold="True"></asp:Label></td>
-                                                      
-                                                       <td>
-                                                           <asp:TextBox ID="txtFood" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width_2" style="text-align:center;font-weight:bold;"></asp:TextBox>
-                                                       </td>
-                                                         <tr>
-                                                       <td>Convience <asp:Label runat="server" ID="lblConvience" Font-Bold="True"></asp:Label></td>
-                                                      
-                                                       <td>
-                                                           <asp:TextBox ID="txtConvience" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width_2" style="text-align:center;font-weight:bold;"></asp:TextBox>
-                                                       </td>
-                                                              <tr>
-                                                       <td>Techincal <asp:Label runat="server" ID="lblTechnical" Font-Bold="True"></asp:Label></td>
-                                                       
-                                                       <td>
-                                                           <asp:TextBox ID="txtTechnical" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width_2" style="text-align:center;font-weight:bold;"></asp:TextBox>
-                                                       </td>
-                                                   </tr>
-                                                              <tr>
-                                                       <td>House <asp:Label runat="server" ID="lblHouse" Font-Bold="True"></asp:Label></td>
-                                                       
-                                                       <td>
-                                                           <asp:TextBox ID="txtHouse" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width_2" style="text-align:center;font-weight:bold;"></asp:TextBox>
-                                                       </td>
-                                                   </tr>
-                                                              <tr>
-                                                       <td>Others <asp:Label runat="server" ID="lblOthers" Font-Bold="True"></asp:Label></td>
-                                                       
-                                                       <td>
-                                                           <asp:TextBox ID="txtOthers" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width_2" style="text-align:center;font-weight:bold;"></asp:TextBox>
-                                                       </td>
-                                                   </tr>
-                                                              <tr>
-                                                       <td>Provident Fund <asp:Label runat="server" ID="lblPF" Font-Bold="True"></asp:Label> </td>
-                                                       
-                                                       <td>
-                                                           <asp:TextBox ID="txtPF" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width_2" style="text-align:center;font-weight:bold;"></asp:TextBox>
-                                                       </td>
-                                                   </tr>
-                                                              
-                                                  
-                                               </table>
-
-                                               <br />
-                                               <div>
-                                   
-                                    <asp:Button runat="server" ID="btnSave2" CssClass="Pbutton" Text="Save" Width="100px" OnClick="btnSave2_Click"  />
-                                     <asp:Button runat="server" ID="btnClear2" CssClass="Pbutton" Text="Clear" Width="98px" OnClick="btnClear2_Click"  />
-                                     
-                                </div>
-
-                                               
-
-                                       </center>
-                                           <br />
-                                            <asp:GridView  runat="server" ID="gvAllowanceAmountList" CssClass="gv1" DataKeyNames="AllownceId,AlCalId,EmpTypeId" AutoGenerateColumns="False" PageSize="25" Width="100%" OnRowCommand="gvSalaryCalculationAmountList_RowCommand" OnRowDataBound="gvSalaryCalculationList_RowDataBound" >
-                                            <Columns>
-                                              
-                                                <asp:TemplateField>
-                                                    <HeaderTemplate>SL</HeaderTemplate>
-                                                    <ItemTemplate >
-                                                        <%#Container.DataItemIndex+1 %>
-                                                    </ItemTemplate>
-                                                    <ItemStyle HorizontalAlign="Center" />
-                                                </asp:TemplateField>
-                                                <asp:BoundField DataField="BasicAllowance" HeaderText="Basic">
-                                                 <ItemStyle Font-Bold="True" HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                 <asp:BoundField DataField="MedicalAllownce" HeaderText="Medical">   
-
-                                                <ItemStyle HorizontalAlign="Center" />
-                                                </asp:BoundField>
-
-                                                <asp:BoundField DataField="FoodAllownce" HeaderText="Food">
-                                                 <ItemStyle Font-Bold="True" HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                 <asp:BoundField DataField="ConvenceAllownce" HeaderText="Convence">   
-
-                                                <ItemStyle HorizontalAlign="Center" />
-                                                </asp:BoundField>
-
-                                                <asp:BoundField DataField="TechnicalAllowance" HeaderText="Technical">
-                                                 <ItemStyle Font-Bold="True" HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                 <asp:BoundField DataField="HouseRent" HeaderText="House">   
-                                                   
-                                                <ItemStyle HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                   
-                                                <asp:BoundField DataField="OthersAllowance" HeaderText="Others">
-                                                <ItemStyle Font-Bold="True" HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                <asp:BoundField DataField="PFAllowance" HeaderText="PFAllowance">
-
-                                                <ItemStyle Font-Bold="True" HorizontalAlign="Center" />
-                                                </asp:BoundField>
-
-                                                <asp:BoundField DataField="EntryDate" HeaderText="Entry Date Time">
-                                                 <ItemStyle Font-Bold="True" ForeColor="Blue" HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                 <asp:BoundField DataField="EmpType" HeaderText="Type">   
-                                                <ItemStyle HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                <asp:BoundField DataField="SalaryType" HeaderText="Salary Type" >  
-                                                                                                
-                                                <ItemStyle HorizontalAlign="Center" />
-                                                </asp:BoundField>
-                                                                                                
-                                                <asp:TemplateField HeaderText="Edit">
-                                               
-                                  <ItemTemplate >
-                                      <asp:Button ID="btnEdit" runat="server" CommandName="Alter" Width="55px" Height="30px" Font-Bold="true" ForeColor="green" Text="Edit" CommandArgument='<%#((GridViewRow)Container).RowIndex%>' />
-                                  </ItemTemplate>
-                                                    <HeaderStyle HorizontalAlign="Center" Width="30px" />
-                              </asp:TemplateField>
-                                            </Columns>
-                                            <HeaderStyle BackColor="#ffa500" ForeColor="White" Height="28px" />
-                                        </asp:GridView>
-                                        <br />
-                                       </ContentTemplate>
-                                   </asp:TabPanel>
-            </asp:TabContainer>
-
-                            
-                        </ContentTemplate>
-                    </asp:UpdatePanel>
-                   
-
+    <asp:ScriptManager ID="ScriptManager1" runat="server" AsyncPostBackTimeout="900"></asp:ScriptManager>
+    <div class="asset-page tax-page">
+        <tax:Nav runat="server" Title="Tax Allowance Settings" Icon="fa-sliders-h" Active="vat-tax-root/vat-tax-allowance" Subtitle="How the salary is split for the tax calculation" />
+        <asp:UpdatePanel ID="uplMessage" runat="server">
+            <ContentTemplate><p class="tax-msg" id="lblMessage" clientidmode="Static" runat="server"></p></ContentTemplate>
+        </asp:UpdatePanel>
+        <div class="tax-note"><i class="fas fa-info-circle"></i><div>Step 1 decides how each part of the salary is counted. Step 2 holds the percentages. An employee type without this setup is skipped when tax is generated.</div></div>
+        <asp:UpdatePanel ID="UpdatePanel5" runat="server">
+            <ContentTemplate>
+                <div class="asset-card">
+                    <div class="asset-card__header"><h5><i class="fas fa-sitemap"></i> Step 1: Calculation plan</h5></div>
+                    <div class="asset-card__body">
+<div class="tax-grid">
+                                <div class="tax-field"><label class="form-label">Company <span class="required-star">*</span></label><asp:DropDownList ID="ddlCompanyList" runat="server" ClientIDMode="Static" CssClass="form-control " AutoPostBack="true" OnSelectedIndexChanged="ddlCompanyList_SelectedIndexChanged"></asp:DropDownList></div>
+                                <div class="tax-field"><label class="form-label">Employee type <span class="required-star">*</span></label><asp:RadioButtonList runat="server" ID="rblEmpType" CssClass="tax-radio" RepeatLayout="Flow" RepeatDirection="Horizontal"></asp:RadioButtonList></div>
+                                <div class="tax-field"><label class="form-label">Salary type <span class="required-star">*</span></label><asp:RadioButtonList ID="rblSalaryType" runat="server" CssClass="tax-radio" RepeatLayout="Flow" RepeatDirection="Horizontal" AutoPostBack="True" OnSelectedIndexChanged="rblSalaryType_SelectedIndexChanged"><asp:ListItem Value="Scale" Text="Scale"></asp:ListItem><asp:ListItem Value="Gross" Text="Gross"></asp:ListItem><asp:ListItem Value="Gross Scale" Text="Gross Scale"></asp:ListItem></asp:RadioButtonList></div>
+</div><div class="tax-grid">
+                                <div class="tax-field"><label class="form-label">Basic <span class="required-star">*</span></label><asp:RadioButtonList runat="server" ID="rblBasic" CssClass="tax-radio" RepeatLayout="Flow" RepeatDirection="Horizontal"><asp:ListItem Text="Percentage (%)" Value="0"></asp:ListItem><asp:ListItem Text="Amount (৳)" Value="1"></asp:ListItem><asp:ListItem Text="Not count" Value="2"></asp:ListItem></asp:RadioButtonList></div>
+                                <div class="tax-field"><label class="form-label">House rent <span class="required-star">*</span></label><asp:RadioButtonList runat="server" ID="rblHouseRent" CssClass="tax-radio" RepeatLayout="Flow" RepeatDirection="Horizontal"><asp:ListItem Text="Percentage (%)" Value="0"></asp:ListItem><asp:ListItem Text="Amount (৳)" Value="1"></asp:ListItem><asp:ListItem Text="Not count" Value="2"></asp:ListItem></asp:RadioButtonList></div>
+                                <div class="tax-field"><label class="form-label">Medical <span class="required-star">*</span></label><asp:RadioButtonList runat="server" ID="rblMedical" CssClass="tax-radio" RepeatLayout="Flow" RepeatDirection="Horizontal"><asp:ListItem Text="Percentage (%)" Value="0"></asp:ListItem><asp:ListItem Text="Amount (৳)" Value="1"></asp:ListItem><asp:ListItem Text="Not count" Value="2"></asp:ListItem></asp:RadioButtonList></div>
+                                <div class="tax-field"><label class="form-label">Food <span class="required-star">*</span></label><asp:RadioButtonList runat="server" ID="rblFood" CssClass="tax-radio" RepeatLayout="Flow" RepeatDirection="Horizontal"><asp:ListItem Text="Percentage (%)" Value="0"></asp:ListItem><asp:ListItem Text="Amount (৳)" Value="1"></asp:ListItem><asp:ListItem Text="Not count" Value="2"></asp:ListItem></asp:RadioButtonList></div>
+                                <div class="tax-field"><label class="form-label">Conveyance <span class="required-star">*</span></label><asp:RadioButtonList runat="server" ID="rblConvence" CssClass="tax-radio" RepeatLayout="Flow" RepeatDirection="Horizontal"><asp:ListItem Text="Percentage (%)" Value="0"></asp:ListItem><asp:ListItem Text="Amount (৳)" Value="1"></asp:ListItem><asp:ListItem Text="Not count" Value="2"></asp:ListItem></asp:RadioButtonList></div>
+                                <div class="tax-field"><label class="form-label">Technical <span class="required-star">*</span></label><asp:RadioButtonList runat="server" ID="rblTechnical" CssClass="tax-radio" RepeatLayout="Flow" RepeatDirection="Horizontal"><asp:ListItem Text="Percentage (%)" Value="0"></asp:ListItem><asp:ListItem Text="Amount (৳)" Value="1"></asp:ListItem><asp:ListItem Text="Not count" Value="2"></asp:ListItem></asp:RadioButtonList></div>
+                                <div class="tax-field"><label class="form-label">Others <span class="required-star">*</span></label><asp:RadioButtonList runat="server" ID="rblOthers" CssClass="tax-radio" RepeatLayout="Flow" RepeatDirection="Horizontal"><asp:ListItem Text="Percentage (%)" Value="0"></asp:ListItem><asp:ListItem Text="Amount (৳)" Value="1"></asp:ListItem><asp:ListItem Text="Not count" Value="2"></asp:ListItem></asp:RadioButtonList></div>
+                                <div class="tax-field"><label class="form-label">Provident fund <span class="required-star">*</span></label><asp:RadioButtonList runat="server" ID="rblProvident" CssClass="tax-radio" RepeatLayout="Flow" RepeatDirection="Horizontal"><asp:ListItem Text="Percentage (%)" Value="0"></asp:ListItem><asp:ListItem Text="Amount (৳)" Value="1"></asp:ListItem><asp:ListItem Text="Not count" Value="2"></asp:ListItem></asp:RadioButtonList></div>
+</div>
+                        <div class="tax-btns"><asp:Button runat="server" ID="btnSave" CssClass="tax-btn tax-btn-primary" Text="Save"  OnClick="btnSave_Click" /><asp:Button runat="server" ID="btnClear" CssClass="tax-btn" Text="Clear" OnClick="btnClear_Click" /></div>
+                        <div class="tax-table-wrap" style="margin-top: 22px"><asp:GridView runat="server" ID="gvSalaryCalculationList" CssClass="tax-table" GridLines="None" DataKeyNames="AlCalId" AutoGenerateColumns="False" OnRowCommand="gvSalaryCalculationList_RowCommand" OnRowDataBound="gvSalaryCalculationList_RowDataBound">
+                            <EmptyDataTemplate><div class="tax-empty">Nothing is set yet.</div></EmptyDataTemplate>
+                            <Columns>
+                                <asp:TemplateField HeaderText="SL"><ItemTemplate><%#Container.DataItemIndex+1 %></ItemTemplate></asp:TemplateField>
+                                <asp:BoundField DataField="BasicAllowance" HeaderText="Basic" />
+                                <asp:BoundField DataField="MedicalAllownce" HeaderText="Medical" />
+                                <asp:BoundField DataField="FoodAllownce" HeaderText="Food" />
+                                <asp:BoundField DataField="ConvenceAllownce" HeaderText="Conveyance" />
+                                <asp:BoundField DataField="TechnicalAllowance" HeaderText="Technical" />
+                                <asp:BoundField DataField="HouseRent" HeaderText="House rent" />
+                                <asp:BoundField DataField="OthersAllowance" HeaderText="Others" />
+                                <asp:BoundField DataField="ProvidentFund" HeaderText="Provident fund" />
+                                <asp:BoundField DataField="EntryDate" HeaderText="Entry date" />
+                                <asp:BoundField DataField="EmpType" HeaderText="Type" />
+                                <asp:BoundField DataField="SalaryType" HeaderText="Salary type" />
+                                <asp:TemplateField HeaderText="Edit"><ItemTemplate><asp:Button ID="btnEdit" runat="server" CssClass="tax-link" CommandName="Alter" Text="Edit" CommandArgument='<%#((GridViewRow)Container).RowIndex%>' /></ItemTemplate></asp:TemplateField>
+                            </Columns>
+                        </asp:GridView></div>
+                    </div>
                 </div>
-            </div>
-
-
-        </div>
+                <div class="asset-card">
+                    <div class="asset-card__header"><h5><i class="fas fa-percent"></i> Step 2: Percentages and amounts</h5></div>
+                    <div class="asset-card__body">
+<div class="tax-grid">
+                                <div class="tax-field"><label class="form-label">Company <span class="required-star">*</span></label><asp:DropDownList ID="ddlCompanyList2" runat="server" ClientIDMode="Static" CssClass="form-control " AutoPostBack="true" OnSelectedIndexChanged="ddlCompanyList2_SelectedIndexChanged"></asp:DropDownList></div>
+                                <div class="tax-field"><label class="form-label">Employee type <span class="required-star">*</span></label><asp:RadioButtonList runat="server" ID="rblEmployeeType2" CssClass="tax-radio" RepeatLayout="Flow" RepeatDirection="Horizontal" AutoPostBack="True" OnSelectedIndexChanged="rblEmpType2_SelectedIndexChanged"></asp:RadioButtonList></div>
+                                <div class="tax-field"><label class="form-label">Salary type</label><asp:Label ID="lblSalaryType" runat="server" Font-Bold="True"></asp:Label></div>
+</div><div class="tax-grid">
+                                <div class="tax-field"><label class="form-label">Basic <asp:Label runat="server" ID="lblBasic"></asp:Label></label><asp:TextBox ID="txtBasic" runat="server" ClientIDMode="Static" CssClass="form-control" data-number="Basic"></asp:TextBox></div>
+                                <div class="tax-field"><label class="form-label">Medical <asp:Label runat="server" ID="lblMedical"></asp:Label></label><asp:TextBox ID="txtMedical" runat="server" ClientIDMode="Static" CssClass="form-control" data-number="Medical"></asp:TextBox></div>
+                                <div class="tax-field"><label class="form-label">Food <asp:Label runat="server" ID="lblFood"></asp:Label></label><asp:TextBox ID="txtFood" runat="server" ClientIDMode="Static" CssClass="form-control" data-number="Food"></asp:TextBox></div>
+                                <div class="tax-field"><label class="form-label">Conveyance <asp:Label runat="server" ID="lblConvience"></asp:Label></label><asp:TextBox ID="txtConvience" runat="server" ClientIDMode="Static" CssClass="form-control" data-number="Conveyance"></asp:TextBox></div>
+                                <div class="tax-field"><label class="form-label">Technical <asp:Label runat="server" ID="lblTechnical"></asp:Label></label><asp:TextBox ID="txtTechnical" runat="server" ClientIDMode="Static" CssClass="form-control" data-number="Technical"></asp:TextBox></div>
+                                <div class="tax-field"><label class="form-label">House rent <asp:Label runat="server" ID="lblHouse"></asp:Label></label><asp:TextBox ID="txtHouse" runat="server" ClientIDMode="Static" CssClass="form-control" data-number="House rent"></asp:TextBox></div>
+                                <div class="tax-field"><label class="form-label">Others <asp:Label runat="server" ID="lblOthers"></asp:Label></label><asp:TextBox ID="txtOthers" runat="server" ClientIDMode="Static" CssClass="form-control" data-number="Others"></asp:TextBox></div>
+                                <div class="tax-field"><label class="form-label">Provident fund <asp:Label runat="server" ID="lblPF"></asp:Label></label><asp:TextBox ID="txtPF" runat="server" ClientIDMode="Static" CssClass="form-control" data-number="Provident fund"></asp:TextBox></div>
+</div>
+                        <div class="tax-btns"><asp:Button runat="server" ID="btnSave2" CssClass="tax-btn tax-btn-primary" Text="Save" OnClientClick="return taxValidate();" OnClick="btnSave2_Click" /><asp:Button runat="server" ID="btnClear2" CssClass="tax-btn" Text="Clear" OnClick="btnClear2_Click" /></div>
+                        <div class="tax-table-wrap" style="margin-top: 22px"><asp:GridView runat="server" ID="gvAllowanceAmountList" CssClass="tax-table" GridLines="None" DataKeyNames="AllownceId,AlCalId,EmpTypeId" AutoGenerateColumns="False" OnRowCommand="gvSalaryCalculationAmountList_RowCommand" OnRowDataBound="gvSalaryCalculationList_RowDataBound">
+                            <EmptyDataTemplate><div class="tax-empty">Nothing is set yet.</div></EmptyDataTemplate>
+                            <Columns>
+                                <asp:TemplateField HeaderText="SL"><ItemTemplate><%#Container.DataItemIndex+1 %></ItemTemplate></asp:TemplateField>
+                                <asp:BoundField DataField="BasicAllowance" HeaderText="Basic" />
+                                <asp:BoundField DataField="MedicalAllownce" HeaderText="Medical" />
+                                <asp:BoundField DataField="FoodAllownce" HeaderText="Food" />
+                                <asp:BoundField DataField="ConvenceAllownce" HeaderText="Conveyance" />
+                                <asp:BoundField DataField="TechnicalAllowance" HeaderText="Technical" />
+                                <asp:BoundField DataField="HouseRent" HeaderText="House rent" />
+                                <asp:BoundField DataField="OthersAllowance" HeaderText="Others" />
+                                <asp:BoundField DataField="PFAllowance" HeaderText="Provident fund" />
+                                <asp:BoundField DataField="EntryDate" HeaderText="Entry date" />
+                                <asp:BoundField DataField="EmpType" HeaderText="Type" />
+                                <asp:BoundField DataField="SalaryType" HeaderText="Salary type" />
+                                <asp:TemplateField HeaderText="Edit"><ItemTemplate><asp:Button ID="btnEdit" runat="server" CssClass="tax-link" CommandName="Alter" Text="Edit" CommandArgument='<%#((GridViewRow)Container).RowIndex%>' /></ItemTemplate></asp:TemplateField>
+                            </Columns>
+                        </asp:GridView></div>
+                    </div>
+                </div>
+            </ContentTemplate>
+        </asp:UpdatePanel>
     </div>
 </asp:Content>

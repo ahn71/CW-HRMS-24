@@ -1,0 +1,111 @@
+################ AddAdjustmentTypeToPunishment.sql
+
+(1 rows affected)
+exit=0
+################ AddMonthSetupEmpTypeGroup.sql
+exit=0
+################ AddPunchSourceToEmployeeDetailsView.sql
+v_EmployeeDetails: PunchSource added.
+exit=0
+################ MakeLetterTemplatesUnicode.sql
+exit=0
+################ CreateAssetTables.sql
+TableName|Columns|Indexes|ForeignKeys
+---------|-------|-------|-----------
+AssetAssignments|11|2|1
+AssetItems|11|1|0
+AssetRequests|17|4|1
+Assets|17|3|2
+AssetTransactions|22|9|3
+GatePasses|29|6|1
+ServiceCenters|9|1|0
+Suppliers|10|1|0
+exit=0
+################ AddAssetModule.sql
+ModuleID|ModuleName|ParentID|Url|PhysicalLocation|Ordering|Permissions
+--------|----------|--------|---|----------------|--------|-----------
+281|Asset|0|asset|~/hrms/asset/defultAsset/aspx|500|531:Asset Receive (My Assets)
+282|asset/list|281|asset/list|~/hrms/asset/AssetItemSetup.aspx|501|NULL
+283|asset/item-setup|281|asset/item-setup|~/hrms/asset/AssetItemSetup.aspx|502|NULL
+284|Asset assignment|281|asset/assignment|~/hrms/asset/assetassignment.aspx|504|NULL
+285|AssetService|281|asset/service|~/hrms/asset/AssetService.aspx|505|NULL
+286|Asset report|281|asset/report|~/hrms/asset/AssetReport.aspx|505|NULL
+287|Gatepass-entry|281|asset/gatepass-entry|~/hrms/asset/GatePassEntry.aspx|506|NULL
+288|GatePassApproval|281|asset/gatepass-approval|~/hrms/asset/GatePassApproval.aspx|507|NULL
+289|Gatepass-history|281|asset/gatepass-history|~/hrms/asset/GatePassHistory.aspx|508|NULL
+290|Asset List|281|list|~/hrms/asset/AssetList.aspx|509|488:View,489:Add,490:Update,491:Delete
+291|Asset Item Setup|281|item-setup|~/hrms/asset/AssetItemSetup.aspx|510|492:View,493:Add,494:Update,495:Delete
+292|Asset Assignment|281|assignment|~/hrms/asset/AssetAssignment.aspx|511|496:View,497:Add,498:Update,499:Delete
+293|Asset Service|281|service|~/hrms/asset/AssetService.aspx|512|500:View,501:Add,502:Update,503:Delete
+294|Asset Report|281|report|~/hrms/asset/AssetReport.aspx|513|504:View
+295|Gate Pass Entry|281|gatepass-entry|~/hrms/asset/GatePassEntry.aspx|514|505:View,506:Add,507:Update,508:Delete
+296|Gate Pass Approval|281|gatepass-approval|~/hrms/asset/GatePassApproval.aspx|515|509:View,510:Approve,511:Reject
+297|Gate Pass History|281|gatepass-history|~/hrms/asset/GatePassHistory.aspx|516|512:View
+298|Asset Recognition Approval|281|recognition-approval|~/hrms/asset/AssetRecognitionApproval.aspx|517|513:View,514:Approve,515:Reject
+299|Asset Request|281|request|~/hrms/asset/AssetRequest.aspx|518|516:View,517:Add,518:Update,519:Delete
+300|Asset Request Approval|281|request-approval|~/hrms/asset/AssetRequestApproval.aspx|519|520:View,521:Approve,522:Reject
+301|Asset Receive|281|my-assets|~/hrms/asset/MyAssets.aspx|520|523:View
+302|Supplier & Service Center|281|supplier-service-center|~/hrms/asset/SupplierServiceCenter.aspx|521|524:View,525:Add,526:Update,527:Delete
+303|Gate Desk|281|gatepass-gate|~/hrms/asset/GatePassGate.aspx|522|528:View,529:Gate Out,530:Gate In
+exit=0
+################ CreateAttendanceControlPanelTables.sql
+name|create_date
+----|-----------
+AttendanceAppUserAreas|2026-12-14 05:14:19.073
+AttendanceAppUsers|2026-12-14 05:14:19.070
+AttendanceGeoAreas|2026-12-14 05:14:19.063
+exit=0
+################ AddAttendanceControlPanelModule.sql
+Msg 113, Level 15, State 1, Server beam, Line 77
+Missing end comment mark '*/'.
+exit=1
+################ AddAttendanceControlPanelModule.sql
+ModuleID|ModuleName|ParentID|Url|PhysicalLocation|Permissions
+--------|----------|--------|---|----------------|-----------
+304|App Attendance Control|208|app-attendance-control|~/hrms/attendance/AttendanceControlPanel/AppAttendanceControl.aspx|532:View,533:Add,534:Update,535:Delete
+exit=0
+################ CreateIncentiveTable.sql
+exit=0
+################ AddIncentiveEntryModule.sql
+ModuleID|ModuleName|ParentID|Url|PhysicalLocation|Permissions
+--------|----------|--------|---|----------------|-----------
+305|Incentive Entry|221|incentive-entry|~/hrms/payroll/IncentiveEntry.aspx|536:View,537:Add,538:Update,539:Delete
+exit=0
+################ AddLetterTemplateModule.sql
+ModuleID|ModuleName|ParentID|Url|PhysicalLocation|Permissions
+--------|----------|--------|---|----------------|-----------
+306|Letter Template|211|letter-template|~/hrms/settings/reportGenerate.aspx|540:View,541:Add,542:Update
+exit=0
+################ AddManualAttendanceMonthlyModule.sql
+ModuleID|ModuleName|ParentID|Url|PhysicalLocation|Permissions
+--------|----------|--------|---|----------------|-----------
+307|Manually Monthly Count|208|manually-monthly|~/attendance/manual_attendance_monthly.aspx|543:View,544:Add
+exit=0
+################ UpdateExternalPunchStatusForApproval.sql
+a) NULL -> approved            : 0
+b) device pending -> approved  : 908
+c) synced punches -> approved  : 0
+status|PunchSource|Punches
+------|-----------|-------
+1|IDESK360|491
+1|ZK_Biometric|417
+exit=0
+################ AddExternalAttendanceApprovalModule.sql
+ModuleID|ModuleName|ParentID|Url|PhysicalLocation|Permissions
+--------|----------|--------|---|----------------|-----------
+308|External Attendance Approval|208|external-attendance-approval|~/hrms/attendance/AttendanceControlPanel/ExternalAttendanceApproval.aspx|545:View,546:Approve,547:Reject
+309|External Attendance Report|208|external-attendance-report|~/hrms/attendance/AttendanceControlPanel/ExternalAttendanceReport.aspx|548:View
+exit=0
+################ AssignExternalAttendancePermissionToRole.sql
+UserPermId|ModuleName|PermissionName
+----------|----------|--------------
+545|External Attendance Approval|View
+546|External Attendance Approval|Approve
+547|External Attendance Approval|Reject
+548|External Attendance Report|View
+UserRoleID|Permissions
+----------|-----------
+1|1,545,546,547,548
+exit=0
+################ CreateUserDeviceTokensTable.sql
+exit=0

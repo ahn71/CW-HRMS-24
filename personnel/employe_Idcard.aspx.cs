@@ -1,18 +1,28 @@
-﻿using SigmaERP.classes;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Web;
-using System.Web.UI;
-using System.Web.UI.WebControls;
 
 namespace SigmaERP.personnel
 {
+    /// <summary>
+    /// Unit wise employee ID card (front + back).
+    /// Design is chosen from the employee's unit name (HRDUnits.UnitName):
+    ///   "Hian ..."                 -> Hian Courier design
+    ///   "Tasneem Beauty Box ..."   -> TBB design
+    ///   anything else (Paikarighor HO / Factory) -> PKG design
+    /// A4 page: 3 columns x 2 rows, top row = front, bottom row = back of the same employee.
+    /// Card size 153 x 243 pt (2.125in x 3.375in).
+    /// </summary>
     public partial class employe_Idcard : System.Web.UI.Page
     {
-        DataTable dt=new DataTable();
+        private const int CardsPerSheet = 3;
+        private const string TemplatePath = "idcard_templates/";
+        private const string HianEmergencyContact = "+880 1897-662143";
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)
@@ -22,323 +32,186 @@ namespace SigmaERP.personnel
         }
 
         private void LoadEmployeCard()
-
         {
-            StringBuilder html = new StringBuilder();
-         
-
-            DataTable dtEmployeInfo = (DataTable)Session["__WorkerID__"];
-            string rootURL = System.Configuration.ConfigurationManager.AppSettings["rootURLForAPI"];
-            string companyId = Session["__GetCompanyId__"].ToString();
-
-           
-
-            var companyInfo = getComapnyInfo();
-            html.Append(@"<div class='wrapperx'>
-                <div class='grid-container'>");
-
-            foreach (DataRow row in dtEmployeInfo.Rows)
+            DataTable dt = Session["__WorkerID__"] as DataTable;
+            if (dt == null || dt.Rows.Count == 0)
             {
-                string jjj = row["EmpJoiningDate"].ToString();
-                string signatureFile = row["SignatureImage"]?.ToString();
-
-                DateTime date = DateTime.TryParseExact(row["EmpJoiningDate"].ToString(),
-                    new[] { "dd-MM-yyyy", "MM-dd-yyyy", "yyyy-MM-dd", "yyyy/MM/dd", "dd/MM/yyyy", "MM/dd/yyyy" },
-                    System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.None, out DateTime d) ? d : DateTime.MinValue;
-
-                html.Append($@"
-    <div class='id-card-wrapper'>
-        
-        <!-- FRONT SIDE -->
-        <div class='id-card'>
-            <div class='card-header'>
-                <img src='../EmployeeImages/CompanyLogo/logo.jpeg' 
-                     style='width:39px; height:44px; object-fit:contain; 
-                     -webkit-print-color-adjust: exact; print-color-adjust: exact;' />
-                <img src='{rootURL}/{companyId}/EmployeeImage/{row["EmpPicture"]}' 
-                     style='width:43px; height:55px; object-fit:cover; border:1px solid #000;
-                     -webkit-print-color-adjust: exact; print-color-adjust: exact;' />
-            </div>
-
-            <h2 style='text-align:center; margin:0; font-size:18px; font-weight:normal; 
-                color:#0070c0 !important; 
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>{row["CompanyNameBangla"]}</h2>
-            
-            <h3 style='text-align:center; margin:2px 0 0px 0; font-size:20px; font-weight:bold; 
-                text-decoration:underline; color:#215868 !important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>cwiPqcÎ</h3>
-
-            <table class='id-card-table'>
-                <tr>
-                    <td style='color: #4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>AvBwW KvW© bs</td>
-                    <td style='color: #4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>: {row["EmpCardNo"]}</td>
-                </tr>
-                <tr>
-                    <td style='color: #4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>k«wg‡Ki bvg</td>
-                    <td style='color: #4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>:  {row["EmpNameBn"]}</td>
-                </tr>
-                <tr>
-                    <td style='color: #4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>c`we</td>
-                    <td style='color: #4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>: {row["DsgNameBn"]}</td>
-                </tr>
-                <tr>
-                    <td style='color: #4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>wefvM / kvLv</td>
-                    <td style='color: #4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>: {row["DptNameBn"]}</td>
-                </tr>
-                <tr>
-                    <td style='color:#4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>‡hvM`v‡bi ZvwiL</td>
-                    <td style='color:#4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>: {date:dd-MM-yyyy}</td>
-                </tr>
-                <tr>
-                    <td style='color: #4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>Bm¨yi ZvwiL</td>
-                    <td style='color: #4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>: {DateTime.Now:dd-MM-yyyy}</td>
-                </tr>
-            </table>
-
-
-
-            <div class='footasr' style=' -webkit-print-color-adjust: exact; print-color-adjust: exact;''>
-                <div><img style='height:30px; width:100%; {(string.IsNullOrEmpty(signatureFile) ? "opacity:0;" : "")}' 
-             src='{rootURL}/{companyId}/EmployeeSignature/{signatureFile}'/>
-
-                <div style='color: #4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>
-                   k«wg‡Ki ¯^v¶i</div>
-              </div>
-
-
-                <div><img style='height:30px; width:100%; opacity:0;' src='https://localhost:7220/0001/EmployeeSignature/{row["SignatureImage"]}'/> <div style='color: #4e587e!important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important;'>KZ©…c‡¶i ¯^v¶i</div></div>
-            </div>
-        </div>
-
-        <!-- BACK SIDE -->
-        <div class='id-card id-card-back'>
-            <h3 style='text-align:center; font-size:13px; margin-bottom:5px; font-family:Cursive; 
-                color:#1f4267 !important;
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important; margin-bottom:10px; margin-top:-4px;'>If Found Please Return </br> This Card To-</h3>
-            
-            
-
-            <p style='text-align:center; font-size:12px; line-height:15px; margin-bottom:8px; margin-top:-2px; 
-               color:#0070c0 !important;
-               -webkit-print-color-adjust: exact !important; 
-               print-color-adjust: exact !important;'>
-                কারখানার ঠিকানা<br/>
-                {row["AddressBangla"]}
-            </p>
-
-            <p style='font-size:13px; margin-bottom:8px;  margin-top:-2px'>Awdm ‡gvevBj bs : {row["Telephone"]}</p>
-            
-            <h4 style='font-size:14px; margin-bottom:0px; margin-top:-4px; text-decoration:underline; font-weight:bold;'>kÖwg‡Ki ¯’vqx wVKvbv</h4>
-
-            <table class='id-card-table'>
-                <tr>
-                    <td>MÖvg</td>
-                    <td>: {row["PerVillageBangla"]}</td>
-                </tr>
-                <tr>
-                    <td>WvKNi</td>
-                    <td>: {row["PerPOBangla"]}</td>
-                </tr>
-                <tr>
-                    <td>_vbv</td>
-                    <td>: {row["PerThNameBn"]}</td>
-                </tr>
-                <tr>
-                    <td>‡Rjv</td>
-                    <td>: {row["PerDstBangla"]}</td>
-                </tr>
-                <tr>
-                    <td>†dvb bs</td>
-                    <td>: {row["EmergencyPhoneNo"]}</td>
-                </tr>
-                <tr>
-                    <td>Rvt cwitcÎ</td>
-                    <td>: {row["NationIDCardNo"]}</td>
-                </tr>
-                <tr>
-                    <td>i‡³i Mªc</td>
-                    <td>: {row["BloodGroup"]}</td>
-                </tr>
-            </table>
-        </div>
-    </div>
-");
+                ltlEmployeeCards.Text = "<div class='empty-msg'>No employee selected. Please select employees from the ID Card page and click Preview.</div>";
+                return;
             }
 
-            html.Append(@"</div></div>");
+            string rootURL = System.Configuration.ConfigurationManager.AppSettings["rootURLForAPI"];
+            string sessionCompanyId = Session["__GetCompanyId__"] != null ? Session["__GetCompanyId__"].ToString() : "";
 
+            // group same unit cards together (stable sort keeps the original department ordering)
+            var rows = dt.Rows.Cast<DataRow>()
+                .Select(r => new { Row = r, Design = GetDesign(Col(r, "UnitName")) })
+                .OrderBy(x => DesignOrder(x.Design))
+                .ToList();
 
+            StringBuilder html = new StringBuilder();
+            for (int i = 0; i < rows.Count; i += CardsPerSheet)
+            {
+                var chunk = rows.Skip(i).Take(CardsPerSheet).ToList();
+                StringBuilder fronts = new StringBuilder();
+                StringBuilder backs = new StringBuilder();
 
+                for (int c = 0; c < CardsPerSheet; c++)
+                {
+                    if (c < chunk.Count)
+                    {
+                        DataRow r = chunk[c].Row;
+                        string design = chunk[c].Design;
+                        string companyId = Col(r, "CompanyId");
+                        if (companyId == "") companyId = sessionCompanyId;
+                        fronts.Append(BuildFront(r, design, rootURL, companyId));
+                        backs.Append(BuildBack(r, design));
+                    }
+                    else
+                    {
+                        fronts.Append("<div class='slot'></div>");
+                        backs.Append("<div class='slot'></div>");
+                    }
+                }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-            //            foreach (DataRow row in dtEmployeInfo.Rows)
-            //            {
-            //                html.Append($@"
-
-            //<div style='height:100vh' class='id-card-wrapper'>
-
-            //<div class='id-card'>
-            //                        <div class='header'>
-            //                            <img src='../EmployeeImages/CompanyLogo/logo.jpeg' alt='Company Logo' class='logo'>
-            //                        </div>
-            //                        <div class='photo-container'>
-            //                            <img src='{rootURL}//{companyId}//EmployeeImage//{row["EmpPicture"].ToString()}' alt='Employee Photo' class='photo'>
-            //                        </div>
-            //                        <div class='details'>
-            //                            <div class='name' style='font-family:SutonnyMJ;'>{row["EmpNameBn"].ToString()}</div>
-            //                            <div class='designation' style='font-family:SutonnyMJ;'>{row["DsgNameBn"].ToString()}</div>
-            //                        </div>
-            //                        <div class='info'>
-            //                            <div class='info-item'><strong style='font-family:SutonnyMJ;'>i‡³i Mªc :</strong>({row["BloodGroup"].ToString()})</div>
-            //                            <div class='info-item'><strong>Emp. ID No.:</strong> {row["EmpCardNo"].ToString()}</div>
-            //                        </div>
-            //                        <div style='background-color:#0c4ca3 !important; margin-top: 19px !important; padding: 3px !important; display:block !important; color:#ffffff !important;' class='ft'>
-            //                            <i style='color:#ffffff !important;'>Web: www.rdmilk.com</i>
-            //                        </div>
-            //                    </div>
-
-            //                    <div class='backside_card'>
-            //                        <div class='company-name' style='font-family:SutonnyMJ;'>{companyInfo.CompanyNameBangla}</div>
-            //                        <div class='address'>
-            //                            <div class='address-title' style='font-family:SutonnyMJ;'>KviLvbvi wVKvbv:</div>
-            //                            <p style='font-family:SutonnyMJ;'>{companyInfo.AddressBangla}</p>
-            //                            <p>Hotline : {companyInfo.Telephone}</p>
-            //                        </div>
-            //                        <div class='signature-section'>
-            //                            <div class='signature-line'>
-            //                                <img src='{rootURL}//{companyId}//EmployeeSignature//{row["SignatureImage"].ToString()}' alt='Signature'>
-            //                                <div class='signature-text'>Authorized Signature</div>
-            //                            </div>
-            //                        </div>
-            //                        <div class='qr-code'>
-            //                            <img style='height:60px' src='../EmployeeImages/CompanyLogo/QR.png' alt='QR Code'>
-            //                        </div>
-            //                        <div class='card-property'>
-            //                            This card is the property of RDFPL
-            //                        </div>
-            //                    </div>
-
-            //</div>
-
-
-
-            //                ");
-            //            }
+                html.Append("<div class='sheet'><div class='grid'>");
+                html.Append(fronts);
+                html.Append(backs);
+                html.Append("</div></div>");
+            }
 
             ltlEmployeeCards.Text = html.ToString();
+            ltlInfo.Text = H(rows.Count + " card(s), " + ((rows.Count + CardsPerSheet - 1) / CardsPerSheet) + " page(s)");
         }
 
-        private DataTable employeInfo()
+        // ----------------------------------------------------------------------------------
+        // Card builders
+        // ----------------------------------------------------------------------------------
+
+        private string BuildFront(DataRow r, string design, string rootURL, string companyId)
         {
-            try
-            {
-                string query = "select ei.EMpName,isnull(ei.EmpPicture,'') as EmpPicture,ep.BloodGroup,dsg.DsgName,ei.EmpCardNo,ei.SignatureImage from Personnel_EmployeeInfo ei inner join  personnel_emppersonnal ep on ei.EmpId=ep.EmpId inner join personnel_EmpCurrentstatus ecs on ep.EmpId=ecs.EmpId inner join hrd_designation dsg on ecs.DsgId=dsg.DsgId where ecs.Isactive=1";
-                dt = new DataTable();
-                dt = CRUD.ExecuteReturnDataTable(query);
-                if (dt.Rows.Count > 0)
-                {
-                    return dt;
+            DateTime doj = ParseDate(Col(r, "EmpJoiningDate"));
+            string dojText = doj == DateTime.MinValue ? "" :
+                (design == "tbb" ? doj.ToString("dd-MMM-yy", CultureInfo.InvariantCulture)
+                                 : doj.ToString("dd MMM, yyyy", CultureInfo.InvariantCulture));
 
-                }
-                else
-                {
-                    return null;
-                }
-            }
-            catch (Exception ex)
-            {
+            string contact = design == "hian" ? FormatPhoneSpaced(Col(r, "MobileNo")) : FormatPhone(Col(r, "MobileNo"));
 
-                return null;
-            }
+            string picture = Col(r, "EmpPicture");
+            string signature = Col(r, "SignatureImage");
 
+            StringBuilder sb = new StringBuilder();
+            sb.Append("<div class='card ").Append(design).Append("'>");
+            sb.Append("<img class='bg' src='").Append(TemplatePath).Append(design).Append("_front.png' alt='' />");
 
+            sb.Append("<div class='photo'>");
+            if (picture != "")
+                sb.Append("<img src='").Append(H(rootURL + "/" + companyId + "/EmployeeImage/" + picture)).Append("' alt='' />");
+            sb.Append("</div>");
+
+            sb.Append("<div class='t fit name'>").Append(H(Col(r, "EmpName"))).Append("</div>");
+            sb.Append("<div class='t fit dsg'>").Append(H(Col(r, "DsgName"))).Append("</div>");
+            sb.Append("<div class='t fit v v1'>").Append(H(Col(r, "DptName"))).Append("</div>");
+            sb.Append("<div class='t fit v v2'>").Append(H(Col(r, "EmpCardNo"))).Append("</div>");
+            sb.Append("<div class='t fit v v3'>").Append(H(dojText)).Append("</div>");
+            sb.Append("<div class='t fit v v4'>").Append(H(Col(r, "BloodGroup"))).Append("</div>");
+            sb.Append("<div class='t fit v v5'>").Append(H(contact)).Append("</div>");
+
+            sb.Append("<div class='sig'>");
+            if (signature != "")
+                sb.Append("<img src='").Append(H(rootURL + "/" + companyId + "/EmployeeSignature/" + signature)).Append("' alt='' />");
+            sb.Append("</div>");
+
+            sb.Append("</div>");
+            return sb.ToString();
         }
 
-        private (string CompanyName, string CompanyNameBangla, string AddressBangla, string Address, string Telephone) getComapnyInfo()
+        private string BuildBack(DataRow r, string design)
         {
-            try
+            StringBuilder sb = new StringBuilder();
+            sb.Append("<div class='card ").Append(design).Append("-b'>");
+            sb.Append("<img class='bg' src='").Append(TemplatePath).Append(design).Append("_back.png' alt='' />");
+
+            if (design == "hian")
             {
-                string query = "SELECT CompanyName, CompanyNameBangla, AddressBangla, Address, Telephone FROM hrd_companyInfo";
-                DataTable dt = CRUD.ExecuteReturnDataTable(query);
-
-                if (dt.Rows.Count > 0)
-                {
-                    return (
-                        dt.Rows[0]["CompanyName"].ToString(),
-                        dt.Rows[0]["CompanyNameBangla"].ToString(),
-                        dt.Rows[0]["AddressBangla"].ToString(),
-                        dt.Rows[0]["Address"].ToString(),
-                        dt.Rows[0]["Telephone"].ToString()
-                    );
-                }
-
-                return (null, null, null, null, null);
+                string address = Col(r, "PresentAd");
+                if (address == "") address = Col(r, "PermanentAd");
+                sb.Append("<div class='addr'>").Append(H(address)).Append("</div>");
             }
-            catch
+
+            // Hian: one fixed emergency contact for every card; other units: employee's own emergency number
+            string emergency = design == "hian" ? HianEmergencyContact : FormatPhone(Col(r, "EmergencyPhoneNo"));
+            sb.Append("<div class='t fit emg'>").Append(H(emergency)).Append("</div>");
+            sb.Append("</div>");
+            return sb.ToString();
+        }
+
+        // ----------------------------------------------------------------------------------
+        // Helpers
+        // ----------------------------------------------------------------------------------
+
+        /// <summary>Match the unit name with the ID card design file names (Hian / TBB / PKG).</summary>
+        private static string GetDesign(string unitName)
+        {
+            string u = (unitName ?? "").ToLowerInvariant();
+            if (u.Contains("hian")) return "hian";
+            if (u.Contains("tasneem") || u.Contains("tbb") || u.Contains("beauty")) return "tbb";
+            return "pkg"; // Paikarighor HO / Paikarighor Factory / default
+        }
+
+        private static int DesignOrder(string design)
+        {
+            switch (design)
             {
-                return (null, null, null, null, null);
+                case "pkg": return 0;
+                case "tbb": return 1;
+                default: return 2;
             }
         }
 
+        private static string Col(DataRow r, string column)
+        {
+            if (!r.Table.Columns.Contains(column) || r[column] == DBNull.Value) return "";
+            return r[column].ToString().Trim();
+        }
+
+        private static string H(string s)
+        {
+            return HttpUtility.HtmlEncode(s ?? "");
+        }
+
+        private static DateTime ParseDate(string s)
+        {
+            DateTime d;
+            if (DateTime.TryParseExact(s,
+                    new[] { "dd-MM-yyyy", "MM-dd-yyyy", "yyyy-MM-dd", "yyyy/MM/dd", "dd/MM/yyyy", "MM/dd/yyyy" },
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out d))
+                return d;
+            return DateTime.TryParse(s, out d) ? d : DateTime.MinValue;
+        }
+
+        /// <summary>Returns the 10 digit local part of a Bangladeshi mobile number, or null.</summary>
+        private static string LocalPart(string phone)
+        {
+            string digits = new string((phone ?? "").Where(char.IsDigit).ToArray());
+            if (digits.StartsWith("880")) digits = digits.Substring(3);
+            else if (digits.StartsWith("0")) digits = digits.Substring(1);
+            return digits.Length == 10 ? digits : null;
+        }
+
+        /// <summary>+8801XXXXXXXXX (TBB / PKG / emergency style).</summary>
+        private static string FormatPhone(string phone)
+        {
+            string local = LocalPart(phone);
+            return local == null ? (phone ?? "").Trim() : "+880" + local;
+        }
+
+        /// <summary>+880 1XXX XXX XXX (Hian front style).</summary>
+        private static string FormatPhoneSpaced(string phone)
+        {
+            string local = LocalPart(phone);
+            return local == null ? (phone ?? "").Trim()
+                : "+880 " + local.Substring(0, 4) + " " + local.Substring(4, 3) + " " + local.Substring(7, 3);
+        }
     }
 }

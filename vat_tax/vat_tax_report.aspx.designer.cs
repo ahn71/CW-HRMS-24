@@ -49,40 +49,13 @@ namespace SigmaERP.vat_tax {
         protected global::System.Web.UI.UpdatePanel up1;
         
         /// <summary>
-        /// WarningMessage control.
+        /// rblReportType control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlGenericControl WarningMessage;
-        
-        /// <summary>
-        /// tblGenerateType control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTable tblGenerateType;
-        
-        /// <summary>
-        /// trForCompanyList control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlTableRow trForCompanyList;
-        
-        /// <summary>
-        /// ddlCompanyName control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlCompanyName;
+        protected global::System.Web.UI.WebControls.RadioButtonList rblReportType;
         
         /// <summary>
         /// rblGenerateType control.
@@ -92,6 +65,15 @@ namespace SigmaERP.vat_tax {
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.RadioButtonList rblGenerateType;
+        
+        /// <summary>
+        /// ddlCompanyName control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlCompanyName;
         
         /// <summary>
         /// ddlSelectMonth control.
@@ -112,15 +94,6 @@ namespace SigmaERP.vat_tax {
         protected global::System.Web.UI.WebControls.TextBox txtEmpCardNo;
         
         /// <summary>
-        /// rblReportType control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.RadioButtonList rblReportType;
-        
-        /// <summary>
         /// pnl1 control.
         /// </summary>
         /// <remarks>
@@ -128,15 +101,6 @@ namespace SigmaERP.vat_tax {
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnl1;
-        
-        /// <summary>
-        /// divDepartmentList control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divDepartmentList;
         
         /// <summary>
         /// lstAll control.
@@ -193,15 +157,6 @@ namespace SigmaERP.vat_tax {
         protected global::System.Web.UI.WebControls.ListBox lstSelected;
         
         /// <summary>
-        /// UpdateProgress1 control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.UpdateProgress UpdateProgress1;
-        
-        /// <summary>
         /// btnPreview control.
         /// </summary>
         /// <remarks>
@@ -211,12 +166,12 @@ namespace SigmaERP.vat_tax {
         protected global::System.Web.UI.WebControls.Button btnPreview;
         
         /// <summary>
-        /// Button3 control.
+        /// UpdateProgress1 control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.Button Button3;
+        protected global::System.Web.UI.UpdateProgress UpdateProgress1;
     }
 }

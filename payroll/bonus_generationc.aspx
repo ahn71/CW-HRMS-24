@@ -1,141 +1,70 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/payroll_nested.master" AutoEventWireup="true" CodeBehind="bonus_generationc.aspx.cs" Inherits="SigmaERP.payroll.bonus_generationc" %>
-<%@ Register Assembly="ComplexScriptingWebControl" Namespace="ComplexScriptingWebControl" TagPrefix="cc1" %>
+﻿<%@ Page Title="Bonus Process" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="bonus_generationc.aspx.cs" Inherits="SigmaERP.payroll.bonus_generationc" %>
+<%@ Register Src="~/payroll/BonusNav.ascx" TagPrefix="bonus" TagName="Nav" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <script type="text/javascript">
-        $(document).ready(function () {
-            $(".meter > span").each(function () {
-                $(this)
-                    .data("origWidth", $(this).width())
-                    .width(0)
-                    .animate({
-                        width: $(this).data("origWidth")
-                    }, 1200);
-            });
-        });
-    </script>
+    <link href="/style/vat-tax.css" rel="stylesheet" />
+    <link href="/style/bonus.css" rel="stylesheet" />
+    <script src="/scripts/bonus.js"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
     <asp:ScriptManager ID="ScriptManager1" runat="server" EnablePageMethods="true"></asp:ScriptManager>
-    <div class="row">
-        <div class="col-md-12">
-            <div class="ds_nagevation_bar">
-                <ul>
-                    <li><a href="/default.aspx">Dasboard</a></li>
-                
-                    <li><a class="seperator" href="#">/</a></li>
-                    <li><a href="/payroll/bonus_index.aspx">Bouns</a></li>
-                    <li><a class="seperator" href="#">/</a></li>
-                    <li><a href="#" class="ds_negevation_inactive Pactive">Bonus Generation</a></li>
-                </ul>
-            </div>
-        </div>
-    </div>
-    <asp:UpdatePanel ID="uplMessage" runat="server">
-        <ContentTemplate>
-            <p class="message" id="lblMessage" clientidmode="Static" runat="server"></p>
-        </ContentTemplate>
-    </asp:UpdatePanel>
-
-
-    <div class="main_box Mbox">
-        <div class="main_box_header PBoxheader">
-            <h2>Bonus Generation</h2>
-        </div>
-        <div class="main_box_body Pbody">
-            <div class="main_box_content">
-                <asp:UpdatePanel runat="server" ID="up2" UpdateMode="Conditional">
-                    <Triggers>
-                        <asp:AsyncPostBackTrigger ControlID="ddlCompanyList" />
-                        <asp:PostBackTrigger ControlID="btnGeneration" />
-                    </Triggers>
-                    <ContentTemplate>
-                        <div class="input_division_info">
-                            <table class="division_table">
-                                <tr>
-                                    <td>Select Company<span class="requerd1">*</span>
-                                    </td>
-                                    <td>
-                                        <asp:DropDownList ID="ddlCompanyList" runat="server" CssClass="form-control select_width" AutoPostBack="true" OnSelectedIndexChanged="ddlCompanyList_SelectedIndexChanged" ClientIDMode="Static">
-                                        </asp:DropDownList>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>Select Month<span class="requerd1">*</span></td>
-                                    <td>
-                                        <asp:DropDownList ID="ddlSelectBonusMonth" runat="server" CssClass="form-control select_width" ClientIDMode="Static">
-                                        </asp:DropDownList>
-
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>Excepted Card No
-                                    </td>
-                                    <td>
-                                        <asp:TextBox ID="txtExceptedEmpCardNo" ClientIDMode="Static" runat="server" CssClass="form-control text_box_width" PLaceHolder="990001,990002,990003,......n" autocomplete="off"></asp:TextBox>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-
-                                    <td>
-                                        <asp:CheckBox runat="server" ClientIDMode="Static" ID="ckbIsBonusPer" Text="Is Bonus % ?" />
-                                        <asp:TextBox CssClass="form-control text_box_width" ID="txtPerOfBonus" runat="server">50</asp:TextBox>
-
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <asp:TextBox CssClass="form-control text_box_width" ID="txtGenerateMonth" Visible="false" runat="server"></asp:TextBox>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td></td>
-                                    <td>
-                                        <asp:Image ID="imgLoading" runat="server" ImageUrl="~/images/loading.gif" ClientIDMode="Static" />
-                                    </td>
-                                    
-                                </tr>
-                            </table>
-                        </div>
-
-
-                        <div class="payroll_generation_button">
-
-                            <asp:Button ID="btnGeneration" OnClick="btnGeneration_Click" OnClientClick="return imgShow();" runat="server" CssClass="Pbutton" Text="Generation" />
-                            <asp:Button ID="Button3" runat="server" Text="Close" PostBackUrl="~/payroll_default.aspx" CssClass="Pbutton" />
-
-                        </div>
-                        <div class="bonus_generation" style="width: 66%; margin: 0px auto;">   
-                            <asp:GridView runat="server" ID="gvSalaryList" CssClass="gvdisplay1" DataKeyNames="BID" AutoGenerateColumns="false" HeaderStyle-BackColor="#ffa500" HeaderStyle-Height="28px" HeaderStyle-ForeColor="White" Width="100%" OnRowCommand="gvSalaryList_RowCommand">
-                                            <Columns>
-                                                <asp:TemplateField ItemStyle-HorizontalAlign="Center">
-                                                    <HeaderTemplate>SL</HeaderTemplate>
-                                                    <ItemTemplate >
-                                                        <%#Container.DataItemIndex+1 %>
-                                                    </ItemTemplate>
-                                                </asp:TemplateField>
-                                                <asp:BoundField DataField="BonusType" HeaderText="Bonus" />                                
-                                                 <asp:BoundField DataField="Worker" HeaderText="Worker" />                                  
-                                                 <asp:BoundField DataField="Staff" HeaderText="Staff" />                                    
-                                                 <asp:BoundField DataField="Total" HeaderText="Total" />                                   
-                                                 <asp:TemplateField HeaderText="Delete"  HeaderStyle-Width="30px" ItemStyle-HorizontalAlign="Center">
-                                  <ItemTemplate >
-                                      <asp:Button ID="btnRemove" runat="server" CommandName="Remove" Width="55px" Height="30px" Font-Bold="true" ForeColor="red" Text="Delete" CommandArgument='<%#((GridViewRow)Container).RowIndex%>' />
-                                  </ItemTemplate>
-                              </asp:TemplateField>
-                                            </Columns>
-                                        </asp:GridView>
+    <div class="asset-page tax-page bonus-page">
+        <bonus:Nav runat="server" Title="Bonus Process" Icon="fa-cogs" Active="bonus/bonus-process" Subtitle="Generate the bonus sheet" />
+        <asp:UpdatePanel ID="uplMessage" runat="server">
+            <ContentTemplate><p class="tax-msg" id="lblMessage" clientidmode="Static" runat="server"></p></ContentTemplate>
+        </asp:UpdatePanel>
+        <asp:UpdatePanel runat="server" ID="up2" UpdateMode="Conditional">
+            <Triggers>
+                <asp:AsyncPostBackTrigger ControlID="ddlCompanyList" />
+                <asp:PostBackTrigger ControlID="btnGeneration" />
+            </Triggers>
+            <ContentTemplate>
+                <div class="row">
+                    <div class="col-lg-5">
+                        <div class="asset-card">
+                            <div class="asset-card__header"><h5><i class="fas fa-play-circle"></i> Process bonus</h5></div>
+                            <div class="asset-card__body">
+                                <div class="tax-field"><label class="form-label">Company <span class="required-star">*</span></label><asp:DropDownList ID="ddlCompanyList" runat="server" CssClass="form-control" AutoPostBack="true" OnSelectedIndexChanged="ddlCompanyList_SelectedIndexChanged" ClientIDMode="Static"></asp:DropDownList></div>
+                                <div class="tax-field"><label class="form-label">Bonus <span class="required-star">*</span></label><asp:DropDownList ID="ddlSelectBonusMonth" runat="server" CssClass="form-control" ClientIDMode="Static"></asp:DropDownList></div>
+                                <div class="tax-field"><label class="form-label">Except card no</label><asp:TextBox ID="txtExceptedEmpCardNo" ClientIDMode="Static" runat="server" CssClass="form-control" placeholder="990001,990002,990003" autocomplete="off"></asp:TextBox><div class="tax-hint">Separate card numbers with a comma.</div></div>
+                                <div class="tax-field">
+                                    <asp:CheckBox runat="server" ClientIDMode="Static" ID="ckbIsBonusPer" CssClass="bonus-check" Text="Is Bonus % ?" />
+                                    <asp:TextBox CssClass="form-control" ID="txtPerOfBonus" runat="server">50</asp:TextBox>
                                 </div>
-
-                    </ContentTemplate>
-                </asp:UpdatePanel>
-
-            </div>
-        </div>
-
-
+                                <asp:TextBox CssClass="form-control" ID="txtGenerateMonth" Visible="false" runat="server"></asp:TextBox>
+                                <div class="tax-btns">
+                                    <asp:Button ID="btnGeneration" OnClick="btnGeneration_Click" OnClientClick="return imgShow();" runat="server" CssClass="tax-btn" Text="Generation" />
+                                    <asp:Button ID="Button3" runat="server" Text="Close" PostBackUrl="~/payroll_default.aspx" CssClass="tax-btn" />
+                                </div>
+                                <asp:Image ID="imgLoading" runat="server" ImageUrl="~/images/loading.gif" ClientIDMode="Static" CssClass="bonus-loading" AlternateText="Processing" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="asset-card">
+                            <div class="asset-card__header"><h5><i class="fas fa-list"></i> Processed bonus</h5></div>
+                            <div class="asset-card__body">
+                                <div class="tax-table-wrap">
+                                    <asp:GridView runat="server" ID="gvSalaryList" CssClass="tax-table" GridLines="None" DataKeyNames="BID" AutoGenerateColumns="false" OnRowCommand="gvSalaryList_RowCommand">
+                                        <EmptyDataTemplate><div class="tax-empty">No bonus has been processed yet.</div></EmptyDataTemplate>
+                                        <Columns>
+                                            <asp:TemplateField><HeaderTemplate>SL</HeaderTemplate><ItemTemplate><%#Container.DataItemIndex+1 %></ItemTemplate></asp:TemplateField>
+                                            <asp:BoundField DataField="BonusType" HeaderText="Bonus" />
+                                            <asp:BoundField DataField="Worker" HeaderText="Worker" ItemStyle-CssClass="num" HeaderStyle-CssClass="num" />
+                                            <asp:BoundField DataField="Staff" HeaderText="Staff" ItemStyle-CssClass="num" HeaderStyle-CssClass="num" />
+                                            <asp:BoundField DataField="Total" HeaderText="Total" ItemStyle-CssClass="num" HeaderStyle-CssClass="num" />
+                                            <asp:TemplateField HeaderText="Delete"><ItemTemplate>
+                                                <asp:Button ID="btnRemove" runat="server" CssClass="tax-link tax-link-danger" CommandName="Remove" Text="Delete" CommandArgument='<%#((GridViewRow)Container).RowIndex%>' />
+                                            </ItemTemplate></asp:TemplateField>
+                                        </Columns>
+                                    </asp:GridView>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </ContentTemplate>
+        </asp:UpdatePanel>
     </div>
-
     <script type="text/javascript">   
         function imgShow() {
             $('#imgLoading').show();

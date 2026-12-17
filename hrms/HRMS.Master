@@ -232,7 +232,9 @@
                                 <ul class="megaMenu-wrapper megaMenu-md">
                                       <% if (IsRouteExists("attendance/month-setup") || IsRouteExists("attendance/processing") ||
            IsRouteExists("attendance/attendance-process_2_0") || IsRouteExists("attendance/list") ||
-           IsRouteExists("attendance/manually-count") || IsRouteExists("attendance/specialcase") ||
+           IsRouteExists("attendance/manually-count") || IsRouteExists("attendance/manually-monthly") || IsRouteExists("attendance/specialcase") ||
+           IsRouteExists("attendance/app-attendance-control") ||
+           IsRouteExists("attendance/external-attendance-approval") || IsRouteExists("attendance/external-attendance-report") ||
            IsRouteExists("attendance/weekend-setup") || IsRouteExists("attendance/general-day-setup")) { %>
 
                                     <li class="bordered">
@@ -284,8 +286,49 @@
                                             </li>
                                             <% } %>
 
+                                            <% if (IsRouteExists("attendance/manually-monthly"))
+                                                { %>
+                                            <li class="l_sidebar">
+                                                <a href="attendance/manually-monthly" runat="server" class="">
+                                                    <span class="menu-text">Manually Monthly Count</span>
+                                                </a>
+                                            </li>
+                                            <% } %>
 
 
+
+
+                                             <% if (IsRouteExists("attendance/app-attendance-control"))
+                                                { %>
+                                            <li class="l_sidebar">
+                                                <a href="/hrms/attendance/app-attendance-control" class="">
+                                                    <span class="menu-text">App Attendance Control</span>
+                                                </a>
+                                            </li>
+                                            <% } %>
+
+                                             <% if (IsRouteExists("attendance/external-attendance-approval"))
+                                                { %>
+                                            <li class="l_sidebar">
+                                                <a href="/hrms/attendance/external-attendance-approval" class="">
+                                                    <span class="menu-text">External Attendance Approval</span>
+                                                </a>
+                                            </li>
+                                            <% } %>
+
+                                             <% if (IsRouteExists("attendance/external-attendance-report"))
+                                                { %>
+                                            <li class="l_sidebar">
+                                                <a href="/hrms/attendance/external-attendance-report?type=approved" class="">
+                                                    <span class="menu-text">External Approval Report</span>
+                                                </a>
+                                            </li>
+                                            <li class="l_sidebar">
+                                                <a href="/hrms/attendance/external-attendance-report?type=rejected" class="">
+                                                    <span class="menu-text">External Rejection Report</span>
+                                                </a>
+                                            </li>
+                                            <% } %>
 
                                              <% if (IsRouteExists("attendance/attendance-log"))
                                                 { %>
@@ -1061,6 +1104,13 @@
                                                 </li>
                                                 <% } %>
 
+                                                <% if (IsRouteExists("salary/incentive-entry"))
+                                                    { %>
+                                                <li>
+                                                    <a class="" href="salary/incentive-entry" runat="server">Incentive Entry</a>
+                                                </li>
+                                                <% } %>
+
 
 
                                                 <% if (IsRouteExists("salary/salary-allowance"))
@@ -1489,6 +1539,13 @@
                                                 <a class="" href="personnel/letters" runat="server">Letters</a>
                                             </li>
                                             <% } %>
+
+                                            <% if (IsRouteExists("personnel/letter-template"))
+                                                { %>
+                                            <li>
+                                                <a class="" href="/hrms/personnel/letter-template">Letter Template</a>
+                                            </li>
+                                            <% } %>
                                         </ul>
                                     </li>
 
@@ -1762,7 +1819,7 @@
                                                 <h6>
                                                     <a href="settings/holiday-allowance-setting" runat="server" class="stretched-link">Holiday Allowance Setting</a>
                                                 </h6>
-                                                <p>Setup Line/Group</p>
+                                                <p>Setup Holiday Allowance</p>
                                             </div>
                                         </li>
                                         <%} %>
@@ -2131,10 +2188,17 @@
                     $("#" + id).hide(); 
                     DecreaseNotification();
                     console.log('Data updated successfully:', response);
+                    // message follows the button pressed: 0 = Forward, 1 = Approve, 2 = Reject
+                    var what = String(action || '').toLowerCase().indexOf('special') >= 0 ? 'Request' : 'Leave';
+                    var st = Number(approvalStatus);
+                    var doneText = st === 0 ? what + ' forwarded to the next approver.'
+                        : st === 1 ? what + ' approved successfully!'
+                        : st === 2 ? what + ' rejected.'
+                        : 'Done.';
                     Swal.fire({
-                        icon: 'success',
-                        title: 'Success',
-                        text: 'Leave Approved successfull!'
+                        icon: st === 2 ? 'info' : 'success',
+                        title: st === 0 ? 'Forwarded' : st === 1 ? 'Approved' : st === 2 ? 'Rejected' : 'Success',
+                        text: doneText
                     }).then(() => {
                          GetLeaves();
                     });
@@ -2311,6 +2375,7 @@ function ApiCallForNotification(url, token) {
         .asset-notify__ic.t-RequestApproved, .asset-notify__ic.t-AssetAssigned { background: #e7f8ef; color: #17a869; }
         .asset-notify__ic.t-RequestRejected { background: #fdeceb; color: #e5484d; }
         .asset-notify__ic.t-WarrantyExpiring { background: #fff4e0; color: #d3811f; }
+        .asset-notify__ic.t-BirthdayUpcoming { background: #fdebf5; color: #d63384; }
         .asset-notify__t { font-size: 13px; font-weight: 700; color: #1f2430; }
         .asset-notify__m { font-size: 12.5px; color: #4b5263; line-height: 1.4; margin-top: 2px; word-break: break-word; }
         .asset-notify__d { font-size: 11px; color: #9aa1b1; margin-top: 3px; }
@@ -2323,7 +2388,7 @@ function ApiCallForNotification(url, token) {
             var uid = parseInt(userId, 10);
             if (!uid || !rootUrl) return;
             var seenKey = 'assetNotifyLastId_' + uid + '_' + CompanyID;
-            var icons = { RequestNew: 'uil-file-plus-alt', RequestApproved: 'uil-check-circle', RequestRejected: 'uil-times-circle', AssetAssigned: 'uil-box', WarrantyExpiring: 'uil-shield-exclamation' };
+            var icons = { RequestNew: 'uil-file-plus-alt', RequestApproved: 'uil-check-circle', RequestRejected: 'uil-times-circle', AssetAssigned: 'uil-box', WarrantyExpiring: 'uil-shield-exclamation', BirthdayUpcoming: 'uil-gift' };
             var items = [];
 
             function esc(s) { return s == null ? '' : String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -2403,7 +2468,7 @@ function ApiCallForNotification(url, token) {
                 $('#assetNotifyEnable').on('click', function () {
                     Notification.requestPermission().then(function (p) {
                         $('#assetNotifyPerm').hide();
-                        if (p === 'granted') new Notification('Asset notifications are on', { body: 'You will get requests, approvals and warranty alerts here.' });
+                        if (p === 'granted') new Notification('Asset notifications are on', { body: 'You will get requests, approvals, warranty and birthday alerts here.' });
                     });
                 });
                 load(false);

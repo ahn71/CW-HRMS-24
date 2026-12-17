@@ -202,6 +202,7 @@ in-page toast. Clicking one marks it read (`PUT api/AssetNotification/read`) and
 | Request rejected (with the admin's remark) | the requester | Request Asset |
 | Admin assigns an asset | the employee | Asset Receive |
 | **Daily**: entries whose warranty ends within 60 days | asset admins | Report → Warranty |
+| **Daily**: an active employee's birthday is 10 days away (only if a date of birth is entered) | asset admins | — (just marks read) |
 
 - **Asset admin** = active user of the company with `IsAdministrator`, or with any permission of
   *Asset Request Approval* or *Asset List* (role + additional − removed permissions).
@@ -210,6 +211,11 @@ in-page toast. Clicking one marks it read (`PUT api/AssetNotification/read`) and
   company per day from 9:00 (server time). Settings in `appsettings.json` (optional):
   `"AssetNotifications": { "WarrantyDays": 60, "WarrantyAlertHour": 9, "Enabled": true }`.
   Run it by hand: `POST api/AssetNotification/warranty/run?companyId=&force=true`.
+- The birthday alert runs in the same service: active employees (`IsActive = 1`, `EmpStatus` 1 / 8) with
+  `Personnel_EmpPersonnal.DateOfBirth`; one notification per employee per birthday (RefKey
+  `birthday:<EmpId>:<date>`). Birthdays 1–10 days away that were missed (server down, employee added late)
+  are sent too. 29 Feb counts as 28 Feb. Settings: `"BirthdayDaysBefore": 10, "BirthdayEnabled": true`.
+  Run it by hand: `POST api/AssetNotification/birthday/run?companyId=&force=true`.
 - Notifications are saved in the same transaction as the action, so a failed action sends nothing.
 - Desktop alerts work while an HRMS tab is open (any page). Alerts with the browser fully closed
   would need Web Push (service worker + HTTPS + VAPID keys) — not implemented.

@@ -29,7 +29,25 @@ namespace SigmaERP.hrms.settings {
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlLetterType;
-        
+
+        /// <summary>
+        /// upFilters control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.UpdatePanel upFilters;
+
+        /// <summary>
+        /// upFiltersProgress control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.UpdateProgress upFiltersProgress;
+
         /// <summary>
         /// ddlDepartment control.
         /// </summary>
@@ -76,22 +94,13 @@ namespace SigmaERP.hrms.settings {
         protected global::System.Web.UI.WebControls.TextBox txtTemplateName;
 
         /// <summary>
-        /// richReportEditor control.
+        /// hfTemplateHtml control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::DevExpress.Web.ASPxRichEdit.ASPxRichEdit richReportEditor;
-        
-        /// <summary>
-        /// txtTemplateBody control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtTemplateBody;
+        protected global::System.Web.UI.WebControls.HiddenField hfTemplateHtml;
         
         /// <summary>
         /// btnPreview control.

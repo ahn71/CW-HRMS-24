@@ -21,18 +21,18 @@ namespace SigmaERP.vat_tax
         //permission(View=427 Add=428 Edit=429 Delete=430)  
         protected void Page_Load(object sender, EventArgs e)
         {
-            ViewState["__ReadAction__"] = "0";
-            ViewState["__WriteAction__"] = "0";
-            ViewState["__UpdateAction__"] = "0";
-            ViewState["__DeletAction__"] = "0";
 
-            int[] pagePermission = { 427, 428, 428, 429 };
+            int[] pagePermission = { 427, 428, 429, 430 };
 
             sqlDB.connectionString = Glory.getConnectionString();
             sqlDB.connectDB();
             lblMessage.InnerText = "";
             if (!IsPostBack)
             {
+                ViewState["__ReadAction__"] = "0";
+                ViewState["__WriteAction__"] = "0";
+                ViewState["__UpdateAction__"] = "0";
+                ViewState["__DeletAction__"] = "0";
                 int[] userPagePermition = AccessControl.hasPermission(pagePermission);
                 if (!userPagePermition.Any())
                     Response.Redirect(Routing.defualtUrl);
@@ -72,7 +72,7 @@ namespace SigmaERP.vat_tax
                 ddlCompanyName.SelectedValue = ViewState["__CompanyId__"].ToString();
 
                 commonTask.loadTaxYearsOnlyYears(ddlInvstYear, ddlCompanyName.SelectedValue);
-                classes.Employee.LoadEmpCardNoWithNameByCompany(ddlEmployeeList, ddlCompanyName.SelectedValue, "2","");
+                classes.Employee.LoadEmpCardNoWithNameByCompany(ddlEmployeeList, ddlCompanyName.SelectedValue, "select EmpTypeId from Payroll_AllowanceCalculationSetting where CalculationType='vattax' and CompanyId='" + ddlCompanyName.SelectedValue + "'", "");
                 
             }
             catch { }
@@ -94,7 +94,7 @@ namespace SigmaERP.vat_tax
         {
             try
             {
-                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
+                
                 if (ddlInvstYear.SelectedIndex < 1) { lblMessage.InnerText = "warning-> Please, Select Investment Year !"; ddlInvstYear.Focus(); return; }    
                 if (ddlEmployeeList.SelectedIndex < 1) { lblMessage.InnerText = "warning-> Please, Select Employee !"; ddlEmployeeList.Focus(); return; }
                             
@@ -111,6 +111,8 @@ namespace SigmaERP.vat_tax
         }
         private void Save()
         {
+            if (ViewState["__WriteAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
+            lblMessage.InnerText = "error->Could not save. Please check the values.";
             try
             {
                 string[] getColumns = { "EmpId", "InvstYear", "LifeInsurPremium", "ContrDepositPensionScheme", "InvstInApprSavingsCertificate", "InvstInApprDebentureOrDebentureStock_StockOrShares", "ContrPFWhichPFAct1925Applies", "ContrSuperAnnuationFund", "ContrBenevolentFundAndGroupInsurPremium", "ContrZakatFund", "Others" };
@@ -118,15 +120,17 @@ namespace SigmaERP.vat_tax
 
                 if (SQLOperation.forSaveValue("VatTax_EmpInvestment", getColumns, getValues, sqlDB.connection) == true)
                 {
-                    AllClear();
                     loadVatTaxRateSettings();
+                    alter();
                     lblMessage.InnerText = "success->Successfully Save";
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
         private void Update()
         {
+            if (ViewState["__UpdateAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
+            lblMessage.InnerText = "error->Could not save. Please check the values.";
             try
             {
                 string[] getColumns = {   "LifeInsurPremium", "ContrDepositPensionScheme", "InvstInApprSavingsCertificate", "InvstInApprDebentureOrDebentureStock_StockOrShares", "ContrPFWhichPFAct1925Applies", "ContrSuperAnnuationFund", "ContrBenevolentFundAndGroupInsurPremium", "ContrZakatFund", "Others" };
@@ -136,17 +140,17 @@ namespace SigmaERP.vat_tax
                     // saveShiftConfigDateLog(true, StartTime, EndTime);
                     lblMessage.InnerText = "success->Successfully  Updated";
                     loadVatTaxRateSettings();
-                    AllClear();
+                    alter();
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
 
         protected void gvvatraxrateSettings_RowCommand(object sender, GridViewCommandEventArgs e)
         {
             try
             {
-                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
+                
                 if (e.CommandName.Equals("Alter"))
                 {
                     string a = ViewState["__preRIndex__"].ToString();
@@ -159,17 +163,18 @@ namespace SigmaERP.vat_tax
                     if (ViewState["__UpdateAction__"].Equals("0"))
                     {
                         btnSave.Enabled = false;
-                        btnSave.CssClass = "";
+                        btnSave.CssClass = "tax-btn tax-btn-primary";
                     }
                     else
                     {
                         btnSave.Enabled = true;
-                        btnSave.CssClass = "Pbutton";
+                        btnSave.CssClass = "tax-btn tax-btn-primary";
                     }
 
                 }
                 else if (e.CommandName.Equals("deleterow"))
                 {
+                    if (ViewState["__DeletAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
                     int rIndex = Convert.ToInt32(e.CommandArgument.ToString());
 
                     SQLOperation.forDeleteRecordByIdentifier("VatTax_EmpInvestment", "SL", gvvatraxrateSettings.DataKeys[rIndex].Values[0].ToString(), sqlDB.connection);                    
@@ -179,7 +184,7 @@ namespace SigmaERP.vat_tax
 
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
    
         private void setValueToControl( string getSL)
@@ -197,6 +202,7 @@ namespace SigmaERP.vat_tax
                     txtInvstInApprSavingsCertificate.Text = dt.Rows[0]["InvstInApprSavingsCertificate"].ToString();
                     txtInvstInApprDebentureOrDebentureStock_StockOrShares.Text = dt.Rows[0]["InvstInApprDebentureOrDebentureStock_StockOrShares"].ToString();
                     txtContrPFWhichPFAct1925Applies.Text = dt.Rows[0]["ContrPFWhichPFAct1925Applies"].ToString();
+                    txtContrSuperAnnuationFund.Text = dt.Rows[0]["ContrSuperAnnuationFund"].ToString();
                     txtContrBenevolentFundAndGroupInsurPremium.Text = dt.Rows[0]["ContrBenevolentFundAndGroupInsurPremium"].ToString();
                     txtContrZakatFund.Text = dt.Rows[0]["ContrZakatFund"].ToString();
                     txtOthers.Text = dt.Rows[0]["Others"].ToString();
@@ -216,8 +222,6 @@ namespace SigmaERP.vat_tax
             {
                 if (e.Row.RowType == DataControlRowType.DataRow)
                 {
-                    e.Row.Attributes["onmouseover"] = "javascript:SetMouseOver(this)";
-                    e.Row.Attributes["onmouseout"] = "javascript:SetMouseOut(this)";
                 }
             }
             catch { }
@@ -252,22 +256,22 @@ namespace SigmaERP.vat_tax
 
         protected void ddlCompanyName_SelectedIndexChanged(object sender, EventArgs e)
         {
-            ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
+            
             commonTask.loadTaxYearsOnlyYears(ddlInvstYear, ddlCompanyName.SelectedValue);
-            classes.Employee.LoadEmpCardNoWithNameByCompany(ddlEmployeeList, ddlCompanyName.SelectedValue, "2","");
+            classes.Employee.LoadEmpCardNoWithNameByCompany(ddlEmployeeList, ddlCompanyName.SelectedValue, "select EmpTypeId from Payroll_AllowanceCalculationSetting where CalculationType='vattax' and CompanyId='" + ddlCompanyName.SelectedValue + "'", "");
         }
 
         protected void ddlEmployeeList_SelectedIndexChanged(object sender, EventArgs e)
         {
-            ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
-            if (ddlInvstYear.SelectedIndex < 1) { lblMessage.InnerText = "warning-> Please, Select Investment Year !"; ddlInvstYear.Focus(); return; }    
+            
+            if (ddlInvstYear.SelectedIndex < 1) { loadVatTaxRateSettings(); return; }
             loadVatTaxRateSettings();
             alter();
            
         }
         protected void ddlInvstYear_SelectedIndexChanged(object sender, EventArgs e)
         {
-            ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
+            
             alter();
         }
         private void alter() 
@@ -284,20 +288,21 @@ namespace SigmaERP.vat_tax
                     txtInvstInApprSavingsCertificate.Text = dt.Rows[0]["InvstInApprSavingsCertificate"].ToString();
                     txtInvstInApprDebentureOrDebentureStock_StockOrShares.Text = dt.Rows[0]["InvstInApprDebentureOrDebentureStock_StockOrShares"].ToString();
                     txtContrPFWhichPFAct1925Applies.Text = dt.Rows[0]["ContrPFWhichPFAct1925Applies"].ToString();
+                    txtContrSuperAnnuationFund.Text = dt.Rows[0]["ContrSuperAnnuationFund"].ToString();
                     txtContrBenevolentFundAndGroupInsurPremium.Text = dt.Rows[0]["ContrBenevolentFundAndGroupInsurPremium"].ToString();
                     txtContrZakatFund.Text = dt.Rows[0]["ContrZakatFund"].ToString();
                     txtOthers.Text = dt.Rows[0]["Others"].ToString();
                     ViewState["__getSL__"] = dt.Rows[0]["SL"].ToString();
                     btnSave.Text = "Update";
-                    if (ViewState["__WriteAction__"].Equals("0"))
+                    if (ViewState["__UpdateAction__"].Equals("0"))
                     {
                         btnSave.Enabled = false;
-                        btnSave.CssClass = "";
+                        btnSave.CssClass = "tax-btn tax-btn-primary";
                     }
                     else
                     {
                         btnSave.Enabled = true;
-                        btnSave.CssClass = "Pbutton";
+                        btnSave.CssClass = "tax-btn tax-btn-primary";
                     }
 
                 }
@@ -311,7 +316,7 @@ namespace SigmaERP.vat_tax
         }
         protected void btnNew_Click(object sender, EventArgs e)
         {
-            ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
+            
             ddlInvstYear.SelectedValue = "0";
             AllClear();
         }
@@ -320,12 +325,12 @@ namespace SigmaERP.vat_tax
             if (ViewState["__WriteAction__"].Equals("0"))
             {
                 btnSave.Enabled = false;
-                btnSave.CssClass = "";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
             }
             else
             {
                 btnSave.Enabled = true;
-                btnSave.CssClass = "Pbutton";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
             }
             btnSave.Text = "Save";
             txtLifeInsurPremium.Text = "0";
@@ -345,14 +350,14 @@ namespace SigmaERP.vat_tax
             if (ViewState["__WriteAction__"].ToString().Equals("0"))
             {
                 btnSave.Enabled = false;
-                btnSave.CssClass = "";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
 
 
             }
             else
             {
                 btnSave.Enabled = true;
-                btnSave.CssClass = "Pbutton";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
             }
 
         }

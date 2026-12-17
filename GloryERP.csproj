@@ -1216,6 +1216,7 @@
     <Content Include="AssetsNew\js\validation-init.js" />
     <Content Include="attendance\absent_notification_log.aspx" />
     <Content Include="attendance\attendance.aspx" />
+    <Content Include="attendance\manual_attendance_monthly.aspx" />
     <Content Include="attendance\AttendanceListForCheck.aspx" />
     <Content Include="attendance\AttendanceProcessing.aspx" />
     <Content Include="attendance\attendance_analysis_report.aspx" />
@@ -1312,6 +1313,10 @@
     <Content Include="hrms\attendance\roster\roster-entry.aspx" />
     <Content Include="hrms\attendance\roster\roster-list.aspx" />
     <Content Include="hrms\attendance\AttendancePunchLog.aspx" />
+    <Content Include="hrms\attendance\AttendanceControlPanel\AppAttendanceControl.aspx" />
+    <Content Include="hrms\attendance\AttendanceControlPanel\ExternalAttendanceApproval.aspx" />
+    <Content Include="hrms\attendance\AttendanceControlPanel\ExternalAttendanceReport.aspx" />
+    <Content Include="hrms\attendance\AttendanceControlPanel\external-location.js" />
     <Content Include="hrms\attendance\SyncUnathorizedAttendance.aspx" />
     <Content Include="hrms\dashbordUser.aspx" />
     <Content Include="hrms\Leave\MonthwiseLeaveSummaryReport.aspx" />
@@ -1908,6 +1913,7 @@
     <Content Include="hrms\payroll\common-increment.aspx" />
     <Content Include="hrms\attendance\OvetTime_Configuration.aspx" />
     <Content Include="hrms\payroll\KPIConfiguration.aspx" />
+    <Content Include="hrms\payroll\IncentiveEntry.aspx" />
     <Content Include="hrms\payroll\promotion-entry.aspx" />
     <Content Include="hrms\payroll\salary-entry.aspx" />
     <Content Include="hrms\payroll\Salary_Sheet_ExcelV2.aspx" />
@@ -2229,6 +2235,7 @@
     <Content Include="images\welcome.png" />
     <Content Include="hrd\allowancesetup.aspx" />
     <Content Include="payroll\AdvanceDeductionMonthList.aspx" />
+    <Content Include="payroll\advance\AdvanceNav.ascx" />
     <Content Include="payroll\advance\advance_entry.aspx" />
     <Content Include="payroll\advance\advance_entry_final.aspx" />
     <Content Include="payroll\advance\advance_index.aspx" />
@@ -2241,6 +2248,7 @@
     <Content Include="payroll\annual_leave_payment.aspx" />
     <Content Include="payroll\AutoIncrementPanel.aspx" />
     <Content Include="payroll\bdt_note_set.aspx" />
+    <Content Include="payroll\BonusNav.ascx" />
     <Content Include="payroll\bonus_generation.aspx" />
     <Content Include="payroll\bonus_generationc.aspx" />
     <Content Include="payroll\bonus_increase_decrease.aspx" />
@@ -2299,6 +2307,12 @@
     <Content Include="personnel\EmployeeNominee.aspx" />
     <Content Include="personnel\employee_profileview.aspx" />
     <Content Include="personnel\employe_Idcard.aspx" />
+    <Content Include="personnel\idcard_templates\hian_front.png" />
+    <Content Include="personnel\idcard_templates\hian_back.png" />
+    <Content Include="personnel\idcard_templates\tbb_front.png" />
+    <Content Include="personnel\idcard_templates\tbb_back.png" />
+    <Content Include="personnel\idcard_templates\pkg_front.png" />
+    <Content Include="personnel\idcard_templates\pkg_back.png" />
     <Content Include="personnel\ImportEmployeInfo.aspx" />
     <Content Include="personnel\increment_sheet_v2.aspx" />
     <Content Include="personnel\OtherReports.aspx" />
@@ -2390,6 +2404,8 @@
     <Content Include="Reports.aspx" />
     <Content Include="roster-missing-log.aspx" />
     <Content Include="scripts\adviitJS.js" />
+    <Content Include="scripts\vat-tax.js" />
+    <Content Include="scripts\bonus.js" />
     <Content Include="scripts\base.js" />
     <Content Include="scripts\custom.js" />
     <Content Include="scripts\dailycounter.js" />
@@ -2787,6 +2803,8 @@
     <Content Include="scripts\treeMenu.js" />
     <Content Include="style\attendance.css" />
     <Content Include="style\asset.css" />
+    <Content Include="style\vat-tax.css" />
+    <Content Include="style\bonus.css" />
     <Content Include="style\dataTables.css" />
     <Content Include="style\Design.css" />
     <Content Include="style\flipclock.css" />
@@ -2844,6 +2862,7 @@
     <Content Include="vat_tax\allowance_calculation_settingsvat.aspx" />
     <Content Include="vat_tax\rebatable_rate_setting.aspx" />
     <Content Include="vat_tax\taxfreeallowance.aspx" />
+    <Content Include="vat_tax\TaxNav.ascx" />
     <Content Include="vat_tax\vat_rate_settings.aspx" />
     <Content Include="vat_tax\vat_tax_generation.aspx" />
     <Content Include="vat_tax\vat_tax_index.aspx" />
@@ -3320,6 +3339,13 @@
     <Compile Include="attendance\attendance.aspx.designer.cs">
       <DependentUpon>attendance.aspx</DependentUpon>
     </Compile>
+    <Compile Include="attendance\manual_attendance_monthly.aspx.cs">
+      <DependentUpon>manual_attendance_monthly.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="attendance\manual_attendance_monthly.aspx.designer.cs">
+      <DependentUpon>manual_attendance_monthly.aspx</DependentUpon>
+    </Compile>
     <Compile Include="attendance\AttendanceListForCheck.aspx.cs">
       <DependentUpon>AttendanceListForCheck.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -3702,6 +3728,7 @@
     <Compile Include="classes\SalaryProcessing.cs" />
     <Compile Include="classes\SalaryProcessingCommonTask.cs" />
     <Compile Include="classes\ServerTimeZone.cs" />
+    <Compile Include="classes\TaxEngine.cs" />
     <Compile Include="classes\Tax_Calculation.cs" />
     <Compile Include="classes\UserPrivilege.cs" />
     <Compile Include="classes\zkRosterOperation_Shrink_Data.cs" />
@@ -3992,6 +4019,28 @@
     <Compile Include="hrms\attendance\roster\roster-list.aspx.designer.cs">
       <DependentUpon>roster-list.aspx</DependentUpon>
     </Compile>
+    <Compile Include="hrms\attendance\AttendanceControlPanel\AppAttendanceControl.aspx.cs">
+      <DependentUpon>AppAttendanceControl.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="hrms\attendance\AttendanceControlPanel\AppAttendanceControl.aspx.designer.cs">
+      <DependentUpon>AppAttendanceControl.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="hrms\attendance\AttendanceControlPanel\ExternalAttendanceApproval.aspx.cs">
+      <DependentUpon>ExternalAttendanceApproval.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="hrms\attendance\AttendanceControlPanel\ExternalAttendanceApproval.aspx.designer.cs">
+      <DependentUpon>ExternalAttendanceApproval.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="hrms\attendance\AttendanceControlPanel\ExternalAttendanceCommon.cs" />
+    <Compile Include="hrms\attendance\AttendanceControlPanel\ExternalAttendanceReport.aspx.cs">
+      <DependentUpon>ExternalAttendanceReport.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="hrms\attendance\AttendanceControlPanel\ExternalAttendanceReport.aspx.designer.cs">
+      <DependentUpon>ExternalAttendanceReport.aspx</DependentUpon>
+    </Compile>
     <Compile Include="hrms\attendance\AttendancePunchLog.aspx.cs">
       <DependentUpon>AttendancePunchLog.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -4132,6 +4181,13 @@
     </Compile>
     <Compile Include="hrms\attendance\OvetTime_Configuration.aspx.designer.cs">
       <DependentUpon>OvetTime_Configuration.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="hrms\payroll\IncentiveEntry.aspx.cs">
+      <DependentUpon>IncentiveEntry.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="hrms\payroll\IncentiveEntry.aspx.designer.cs">
+      <DependentUpon>IncentiveEntry.aspx</DependentUpon>
     </Compile>
     <Compile Include="hrms\payroll\KPIConfiguration.aspx.cs">
       <DependentUpon>KPIConfiguration.aspx</DependentUpon>

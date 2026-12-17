@@ -238,7 +238,7 @@ namespace SigmaERP.attendance
 
                 DataTable dt = new DataTable();
 
-                string[] MY = ddlMonthList.SelectedItem.Value.ToString().Split('-');
+                string[] MY = SelectedMonthYear().Split('-');
                 string type = "";
                 string ShiftName = "";
                 if (ddlPermanentShift.SelectedValue != "0")
@@ -278,7 +278,7 @@ namespace SigmaERP.attendance
                 }
                 Session["__MonthlyLoginLogoutReport__"] = dt;
 
-                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "goToNewTabandWindow('/All Report/Report.aspx?for=MonthlyLoginLogoutReport-" + ddlMonthList.SelectedItem.Value.ToString() + "-" + type + "');", true);  //Open New Tab for Sever side code
+                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "goToNewTabandWindow('/All Report/Report.aspx?for=MonthlyLoginLogoutReport-" + SelectedMonthYear() + "-" + type + "');", true);  //Open New Tab for Sever side code
             }
             catch { }
         }
@@ -398,7 +398,7 @@ namespace SigmaERP.attendance
 
                 DataTable dt = new DataTable();
 
-                string[] MY = ddlMonthList.SelectedItem.Value.ToString().Split('-');
+                string[] MY = SelectedMonthYear().Split('-');
                 string type = "";
 
                 if (rblReportType.SelectedIndex == 0)
@@ -433,7 +433,7 @@ namespace SigmaERP.attendance
                 }
                 Session["__MonthlyLoginLogoutReportBangla__"] = dt;
 
-                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "goToNewTabandWindow('/All Report/Report.aspx?for=MonthlyLoginLogoutReportBangla-" + classes.commonTask.GenerateBanglaMonthNameMY(ddlMonthList.SelectedValue) + "-" + type + "');", true);  //Open New Tab for Sever side code
+                ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "goToNewTabandWindow('/All Report/Report.aspx?for=MonthlyLoginLogoutReportBangla-" + classes.commonTask.GenerateBanglaMonthNameMY(SelectedMonthYear()) + "-" + type + "');", true);  //Open New Tab for Sever side code
             }
             catch { }
         }
@@ -454,7 +454,7 @@ namespace SigmaERP.attendance
         {
             ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
             CompanyId = (ddlCompanyName.SelectedValue.ToString().Equals("0000")) ? ViewState["__CompanyId__"].ToString() : ddlCompanyName.SelectedValue.ToString();
-            classes.commonTask.loadMonthIdByCompany(ddlMonthList,CompanyId) ;
+            classes.commonTask._loadMonthIdByCompany(ddlMonthList, CompanyId);
             classes.commonTask.LoadDepartment(CompanyId, lstAll);
             lstSelected.Items.Clear();
           //  classes.commonTask.LoadShift(ddlShiftName, CompanyId, ViewState["__UserType__"].ToString());
@@ -473,7 +473,7 @@ namespace SigmaERP.attendance
                 if (rblGenerateType.SelectedValue == "0")
                     DepartmentList = classes.commonTask.getDepartmentList(lstSelected);
 
-                string[] Month = ddlMonthList.SelectedValue.Split('-');
+                string[] Month = SelectedMonthYear().Split('-');
                 string sql = "";
                 DataTable dt = new DataTable();
                 if (rblGenerateType.SelectedValue == "1")
@@ -543,7 +543,7 @@ namespace SigmaERP.attendance
                 {
                     IsRegularEmployee = "and EmpStatus in ('1','8')";
                 }
-                string[] Month = ddlMonthList.SelectedValue.Split('-');
+                string[] Month = SelectedMonthYear().Split('-');
                 string sql = "";
                 DataTable dt = new DataTable();
                 if (rblGenerateType.SelectedValue == "1")
@@ -645,7 +645,7 @@ namespace SigmaERP.attendance
                     ShiftName += " and PSftId='" + ddlPermanentShift.SelectedValue + "' ";
                 }
 
-                string[] Month = ddlMonthList.SelectedValue.Split('-');
+                string[] Month = SelectedMonthYear().Split('-');
                 string sql = "";
                 DataTable dt = new DataTable();
 
@@ -1062,7 +1062,7 @@ DECLARE @maxStayTime VARCHAR(8) = '09:00:00' --for delivery(0043),Admin
                 if (rblGenerateType.SelectedValue == "0")
                     DepartmentList = classes.commonTask.getDepartmentList(lstSelected);
 
-                string[] Month = ddlMonthList.SelectedValue.Split('-');
+                string[] Month = SelectedMonthYear().Split('-');
 
 
                 string unitCondition = "";
@@ -1127,6 +1127,14 @@ DECLARE @maxStayTime VARCHAR(8) = '09:00:00' --for delivery(0043),Admin
             }
         }
 
+
+        // month list value is "MM-yyyy (empTypeIds)"; old reports need only "MM-yyyy"
+        private string SelectedMonthYear()
+        {
+            string value = ddlMonthList.SelectedValue ?? "";
+            int i = value.IndexOf('(');
+            return (i >= 0 ? value.Substring(0, i) : value).Trim();
+        }
 
         private (string fromDate,string toDate) GetFromDateAndToDate(string monthName)
         {

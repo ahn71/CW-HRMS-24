@@ -41,6 +41,24 @@
                 $(window).scrollTop(scrollTop);
             }
 
+            // ---- employee type multi-select dropdown ----
+            function updateEmpTypeText() {
+                var names = [];
+                $('#cblEmpType input:checkbox:checked').each(function () {
+                    names.push($.trim($('label[for="' + this.id + '"]').text()));
+                });
+                $('#empTypeDdlText').text(names.length ? names.join(', ') : 'Select Employee Type');
+            }
+            $(document).on('click', '#empTypeDdlBtn', function (e) {
+                e.stopPropagation();
+                $('#empTypeDdlPanel').toggle();
+            });
+            $(document).on('click', '#empTypeDdlPanel', function (e) { e.stopPropagation(); });
+            $(document).on('change', '#cblEmpType input:checkbox', updateEmpTypeText);
+            $(document).on('click', function () { $('#empTypeDdlPanel').hide(); });
+            // called by ASP.NET after every (partial) postback
+            function pageLoad() { updateEmpTypeText(); }
+
         </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.0.1/css/bootstrap-grid.min.css" integrity="sha512-Aa+z1qgIG+Hv4H2W3EMl3btnnwTQRA47ZiSecYSkWavHUkBF2aPOIIvlvjLCsjapW1IfsGrEO3FU693ReouVTA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <style>
@@ -54,6 +72,32 @@
         position: sticky;
         bottom: -5px;
         }
+        .emptype_ddl { position: relative; }
+        .emptype_ddl_btn {
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding-right: 24px;
+            background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23666'/%3E%3C/svg%3E") no-repeat right 8px center;
+        }
+        .emptype_ddl_panel {
+            display: none;
+            position: absolute;
+            z-index: 1000;
+            left: 0; right: 0;
+            margin-top: 2px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            padding: 6px 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            background: #fff;
+            box-shadow: 0 4px 10px rgba(0,0,0,.15);
+        }
+        .emptype_ddl_panel input { cursor: pointer; }
+        .emptype_ddl_panel label { margin-left: 5px; font-weight: normal; cursor: pointer; }
+        .emptype_ddl_panel br + input, .emptype_ddl_panel input:first-child { margin-top: 4px; }
         #addnew{
             background-color:#b200ff !important;
         }
@@ -181,8 +225,15 @@
                                         </asp:CalendarExtender>
                             </div>
                                 <div class="col-lg-3">
-                                    <label>Employee Type</label>
-                                    <asp:DropDownList runat="server" ID="ddlEmpType" ClientIDMode="Static" CssClass="form-control text_box_width"></asp:DropDownList>
+                                    <p>Employee Type</p>
+                                    <div class="emptype_ddl">
+                                        <div id="empTypeDdlBtn" class="form-control text_box_width emptype_ddl_btn">
+                                            <span id="empTypeDdlText">Select Employee Type</span>
+                                        </div>
+                                        <div id="empTypeDdlPanel" class="emptype_ddl_panel">
+                                            <asp:CheckBoxList runat="server" ID="cblEmpType" ClientIDMode="Static" RepeatLayout="Flow" RepeatDirection="Vertical"></asp:CheckBoxList>
+                                        </div>
+                                    </div>
                                 </div>
                             <div class="col-lg-3">
                               <p>Month Status<span class="requerd1">*</span></p>  

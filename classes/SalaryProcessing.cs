@@ -17,6 +17,8 @@ namespace SigmaERP.classes
         SalaryRecord salaryRecord;
         // employees saved by the last processing call
         public int ProcessedCount { get; private set; }
+        // non blocking notes of the last processing call (e.g. missing month setup / attendance)
+        public List<string> Warnings { get; } = new List<string>();
         public string GetEmpIdString(DataTable dtEmployees)
         {
             if (dtEmployees == null || dtEmployees.Rows.Count == 0)
@@ -38,22 +40,60 @@ namespace SigmaERP.classes
             return string.Join(",", empList);
         }
 
-        public string  salaryProcessing(string IsSeperationGeneration, string UserId, string CompanyId,string EmpId,string SelectedDate,bool hasPF, bool hasSpesialGross, string PersentOfGross,bool hasAdvanceDeduction,bool hasStampDeduction,bool hasLateDeduction,string ExceptedEmpCardNo,string generateFor)
+        // EmpTypeIds: comma separated employee type ids to process; empty means all employee types
+        public string  salaryProcessing(string IsSeperationGeneration, string UserId, string CompanyId,string EmpId,string SelectedDate,bool hasPF, bool hasSpesialGross, string PersentOfGross,bool hasAdvanceDeduction,bool hasStampDeduction,bool hasLateDeduction,string ExceptedEmpCardNo,string generateFor,string EmpTypeIds = "")
         {
             //Note: ProcessNo is 1 for Separation Employees and 0 for Regular Employees
             try
             {
                 dt = new DataTable();
-              
+                ProcessedCount = 0;
+                Warnings.Clear();
+
                 string errorData = "";
                 string EmpIdS = "";
-            string[] getDays = SelectedDate.Split('-');
-                // month info of all employee types for the selected month
-                DataTable dtMonthInfo = getMonthInfo(CompanyId, DateTime.Parse(getDays[2] + "-" + getDays[1] + "-" + getDays[0]).ToString("MM-yyyy"));
-                if (dtMonthInfo == null || dtMonthInfo.Rows.Count == 0)
-                    return "Month setup not found for the selected month.";
-                // last ToDate among all employee types, used for employee loading and sheet clearing
-            DateTime ToDate = dtMonthInfo.AsEnumerable().Max(r => DateTime.Parse(r["ToDate"].ToString()));
+                string[] getDays = SelectedDate.Split('-');
+                DateTime selectedDate = new DateTime(int.Parse(getDays[2]), int.Parse(getDays[1]), int.Parse(getDays[0]));
+                EmpTypeIds = cleanIdList(EmpTypeIds);
+
+                DataTable dtMonthInfo;
+                DateTime ToDate;
+                if (IsSeperationGeneration == "0")
+                {
+                    // Regular: selected date is the ToDate, the month setup that covers it gives the FromDate
+                    dtMonthInfo = getMonthInfoByDate(CompanyId, selectedDate);
+                    if (dtMonthInfo == null || dtMonthInfo.Rows.Count == 0)
+                        return "Month setup not found for " + selectedDate.ToString("dd-MM-yyyy") + ". Please create the month setup first.";
+                    ToDate = selectedDate;
+                }
+                else
+                {
+                    // Separation: month selected from dropdown, ToDate is each employee's effective date
+                    dtMonthInfo = getMonthInfo(CompanyId, selectedDate.ToString("MM-yyyy"));
+                    if (dtMonthInfo == null || dtMonthInfo.Rows.Count == 0)
+                        return "Month setup not found for the selected month.";
+                    ToDate = dtMonthInfo.AsEnumerable().Max(r => DateTime.Parse(r["ToDate"].ToString()));
+                }
+
+                // month info by employee type (row without EmpTypeId is the old common setup)
+                var monthInfoByEmpType = new Dictionary<string, DataRow>();
+                DataRow defaultMonthInfo = null;
+                foreach (DataRow r in dtMonthInfo.Rows)
+                {
+                    string key = r["EmpTypeId"].ToString();
+                    if (key == "" || key == "0")
+                    {
+                        if (defaultMonthInfo == null)
+                            defaultMonthInfo = r;
+                    }
+                    else if (!monthInfoByEmpType.ContainsKey(key))
+                        monthInfoByEmpType.Add(key, r);
+                }
+                Func<string, DataRow> resolveMonthInfo = empType =>
+                {
+                    DataRow mi;
+                    return monthInfoByEmpType.TryGetValue(empType, out mi) ? mi : defaultMonthInfo;
+                };
 
 
                var payRollPolicy=getPayrollPolicy(CompanyId, generateFor);
@@ -61,18 +101,18 @@ namespace SigmaERP.classes
                   DataTable dtEmployees = new DataTable();
                 if (IsSeperationGeneration == "0")// regular employee
                 {
-                    dtEmployees = getEmployees(CompanyId, EmpId, ToDate.ToString("yyyy-MM-dd"));
+                    dtEmployees = getEmployees(CompanyId, EmpId, ToDate.ToString("yyyy-MM-dd"), EmpTypeIds);
                 }
                 else
                 {
-                    dtEmployees = getSeparationEmployees(CompanyId, EmpId, ToDate.ToString("yyyy-MM"));
+                    dtEmployees = getSeparationEmployees(CompanyId, EmpId, ToDate.ToString("yyyy-MM"), EmpTypeIds);
                     EmpIdS = GetEmpIdString(dtEmployees);
                 }
 
                 if (dtEmployees != null && dtEmployees.Rows.Count > 0)
                 {
-                    
-                    /// deleteing existing salary 
+
+                    /// deleteing existing salary
                     if (IsSeperationGeneration == "1")
                     {
                         if (generateFor == "regular")
@@ -84,31 +124,28 @@ namespace SigmaERP.classes
 
                     else
                     {
-                        // each employee type may have its own ToDate, clear sheet for every one
-                        var toDates = dtMonthInfo.AsEnumerable().Select(r => DateTime.Parse(r["ToDate"].ToString()).Date).Distinct();
-                        foreach (DateTime clearToDate in toDates)
+                        // one regular sheet per employee per salary month: the salary is always calculated
+                        // from month setup start to the selected date, so any earlier sheet of the same
+                        // salary month (any ToDate) is replaced. Grouped by salary month because each
+                        // employee type can have its own month setup.
+                        var typesBySalaryMonth = new Dictionary<DateTime, List<string>>();
+                        foreach (string empType in getEmpTypeIdsToProcess(EmpTypeIds))
                         {
-                            if (generateFor == "regular")
-                                salarySheetClear(clearToDate, CompanyId, EmpId);
-                            else
-                                salarySheetClear_Complaince(clearToDate, CompanyId, EmpId);
+                            DataRow mi = resolveMonthInfo(empType);
+                            if (mi == null) continue;
+                            DateTime salaryMonth = getSalaryMonth(mi);
+                            if (!typesBySalaryMonth.ContainsKey(salaryMonth))
+                                typesBySalaryMonth.Add(salaryMonth, new List<string>());
+                            typesBySalaryMonth[salaryMonth].Add(empType);
                         }
+                        foreach (var item in typesBySalaryMonth)
+                            salarySheetClearBySalaryMonth(item.Key, CompanyId, EmpId, string.Join(",", item.Value), generateFor);
                     }
 
-
-                    // month info by employee type (row without EmpTypeId is the old common setup)
-                    var monthInfoByEmpType = new Dictionary<string, DataRow>();
-                    DataRow defaultMonthInfo = null;
-                    foreach (DataRow r in dtMonthInfo.Rows)
-                    {
-                        string key = r["EmpTypeId"].ToString();
-                        if (key == "" || key=="0")
-                            defaultMonthInfo = r;
-                        else if (!monthInfoByEmpType.ContainsKey(key))
-                            monthInfoByEmpType.Add(key, r);
-                    }
                     // month wise data loaded once per employee type with its own date range
                     var empTypeMonthData = new Dictionary<string, EmpTypeMonthData>();
+                    var missingSetupTypes = new HashSet<string>();
+                    int missingAttendanceEmp = 0;
                     //get stamp Amount
 
                     //int count = 0;
@@ -132,15 +169,14 @@ namespace SigmaERP.classes
                         EmpTypeMonthData typeData;
                         if (!empTypeMonthData.TryGetValue(empTypeId, out typeData))
                         {
-                            DataRow monthInfo;
-                            if (!monthInfoByEmpType.TryGetValue(empTypeId, out monthInfo))
-                                monthInfo = defaultMonthInfo;
-                            typeData = (monthInfo == null) ? null : loadEmpTypeMonthData(monthInfo, IsSeperationGeneration, CompanyId, EmpId);
+                            DataRow monthInfo = resolveMonthInfo(empTypeId);
+                            typeData = (monthInfo == null) ? null : loadEmpTypeMonthData(monthInfo, IsSeperationGeneration, CompanyId, EmpId, selectedDate);
                             empTypeMonthData.Add(empTypeId, typeData);
                         }
                         if (typeData == null)
                         {
-                            errorData += "," + employee["EmpId"].ToString();
+                            // whole type skipped, reported once by type name in Warnings
+                            missingSetupTypes.Add(employee["EmpType"].ToString());
                             continue;
                         }
                         int TotalDays = typeData.TotalDays;
@@ -175,7 +211,15 @@ namespace SigmaERP.classes
                     DateTime empJoiningDate = DateTime.Parse(employee["EmpJoiningDate"].ToString());
                     if (_FromDate < empJoiningDate)
                         _FromDate = empJoiningDate;
-                    //initial 
+
+                    // separation: additional info (working hour, weekend/holiday duty, late, OT, grant OT)
+                    // of the employee's own period up to the effective date, same fields as regular
+                    if (IsSeperationGeneration == "1")
+                    {
+                        extraAttSummarydt = getAllAdditionalSummary(_FromDate.ToString("yyyy-MM-dd"), _ToDate.ToString("yyyy-MM-dd"), employee["EmpId"].ToString());
+                        grantOtCache = GetGrantOTCache(CompanyId, _FromDate.ToString("yyyy-MM-dd"), _ToDate.ToString("yyyy-MM-dd"), employee["EmpId"].ToString());
+                    }
+                    //initial
                     try {
                             salaryRecord = new SalaryRecord
                             {
@@ -234,7 +278,7 @@ namespace SigmaERP.classes
                                 Stampdeduct = stampDeduct,
                                 NetPayable = 0,
                                 TotalSalary = 0,
-                                YearMonth = DateTime.Parse(empToDate.ToString("yyyy-MM") + "-01"),
+                                YearMonth = typeData.SalaryMonth,
                                 FromDate = _FromDate,
                                 ToDate = _ToDate,
                                 FromDateForAll = _FromDateForAll,
@@ -257,6 +301,11 @@ namespace SigmaERP.classes
                             salaryRecord = getAttendanceStatus(salaryRecord);
                     else
                             salaryRecord = getAttendanceStatus_Complaince(salaryRecord);
+
+                        // days of the period without any attendance record are neither present nor absent,
+                        // so they are paid; report them so attendance can be processed first
+                        if (getMissingAttendanceDays(salaryRecord) > 0)
+                            missingAttendanceEmp++;
 
 
 
@@ -295,7 +344,7 @@ namespace SigmaERP.classes
                         }
                     }
                         //get Tax Deduction
-                    salaryRecord.ProfitTax =Round(double.Parse(employee["TaxAmount"].ToString()));
+                    salaryRecord.ProfitTax = getTaxOfMonth(salaryRecord.EmpId, salaryRecord.YearMonth.ToString("yyyy-MM-dd"), Round(double.Parse(employee["TaxAmount"].ToString())));
                     // get Late Deduction
                    
                     if (hasLateDeduction && payRollPolicy.TryGetValue("LateDeduction", out var lateDeduction))
@@ -369,12 +418,14 @@ namespace SigmaERP.classes
                             {
                                 ProcessedCount++;
 
+                                // PF, tax and loan are kept against the salary month (not the ToDate's month,
+                                // which differs when the month setup crosses months e.g. 26th to 25th)
+                                string salaryMonthKey = salaryRecord.YearMonth.ToString("yyyy-MM-dd");
                                 if (salaryRecord.ProvidentFund > 0)
-                                    savePFRecord(salaryRecord.EmpId, salaryRecord.ToDate.ToString("yyyy-MM") + "-01", salaryRecord.ProvidentFund);
-                                if (salaryRecord.ProfitTax > 0)
-                                    updateTaxRecord(salaryRecord.EmpId, salaryRecord.ToDate.ToString("yyyy-MM") + "-01");
+                                    savePFRecord(salaryRecord.EmpId, salaryMonthKey, salaryRecord.ProvidentFund);
+                                updateTaxRecord(salaryRecord.EmpId, salaryMonthKey, salaryRecord.ProfitTax);
                                 if (salaryRecord.AdvanceDeduction > 0)
-                                    updateLoanStatus(salaryRecord.EmpId, salaryRecord.ToDate.ToString("yyyy-MM") + "-01");
+                                    updateLoanStatus(salaryRecord.EmpId, salaryMonthKey);
                             }
                             else
                             {
@@ -387,9 +438,10 @@ namespace SigmaERP.classes
                        // countPost++;
                 }
 
-                    //int check = count;
-                    // check = countPost;
-                    // check = countSuccess;
+                    if (missingSetupTypes.Count > 0)
+                        Warnings.Add("Month setup not found for employee type: " + string.Join(", ", missingSetupTypes) + (IsSeperationGeneration == "0" ? " (covering " + selectedDate.ToString("dd-MM-yyyy") + ")" : ""));
+                    if (missingAttendanceEmp > 0)
+                        Warnings.Add(missingAttendanceEmp + " employee(s) have days without attendance record in the salary period (not counted as absent). Please check attendance processing.");
 
             }
 
@@ -486,18 +538,49 @@ namespace SigmaERP.classes
             }
             return FromDate;
         }
-        private DataTable getEmployees(string CompanyId,string EmpId, string SelectDate)
+        // keeps only numeric ids of a comma separated list (it goes straight into an IN (...) clause)
+        private string cleanIdList(string ids)
+        {
+            if (string.IsNullOrWhiteSpace(ids))
+                return "";
+            var list = ids.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0 && s.All(char.IsDigit)).Distinct();
+            return string.Join(",", list);
+        }
+
+        // employee types taking part in this processing: the selected ones, or all
+        private List<string> getEmpTypeIdsToProcess(string EmpTypeIds)
+        {
+            if (EmpTypeIds != "")
+                return EmpTypeIds.Split(',').ToList();
+            return CRUD.ExecuteReturnDataTable("select EmpTypeId from HRD_EmployeeType").AsEnumerable().Select(r => r["EmpTypeId"].ToString()).ToList();
+        }
+
+        // first day of the salary month of a month setup row (MonthName is MM-yyyy)
+        private DateTime getSalaryMonth(DataRow monthInfo)
+        {
+            DateTime salaryMonth;
+            if (monthInfo.Table.Columns.Contains("MonthName") &&
+                DateTime.TryParseExact(monthInfo["MonthName"].ToString().Trim(), "MM-yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out salaryMonth))
+                return salaryMonth;
+            DateTime toDate = DateTime.Parse(monthInfo["ToDate"].ToString());
+            return new DateTime(toDate.Year, toDate.Month, 1);
+        }
+
+        private DataTable getEmployees(string CompanyId,string EmpId, string SelectDate, string EmpTypeIds = "")
         {
 
             EmpId = (EmpId == "0" )?"": " and cs.EmpId='" + EmpId + "'";
-            string query= "Select cs.CompanyId,cs.DptId,cs.DsgId,grd.GrdName,cs.EmpId,cs.EmpCardNo,ei.EmpName,et.EmpType, cs.EmpTypeId,cs.EmpStatus,cs.ActiveSalary,cs.IsActive,cs.CompanyId,cs.SftId,cs.OverTime,cs.EmpDutyType, cs.PfMember, CONVERT(VARCHAR(10), cs.PfDate, 120) AS PfDate, ISNULL(cs.PFAmount, 0) AS PFAmount, ISNULL(cs.IncomeTax, 0) AS TaxAmount, cs.BasicSalary,ISNULL(cs.MedicalAllownce,0) as MedicalAllownce,ISNULL(cs.FoodAllownce,0) as FoodAllownce,ISNULL(cs.ConvenceAllownce,0) as ConvenceAllownce, ISNULL(cs.HouseRent,0) as HouseRent,ISNULL(cs.TechnicalAllownce,0) as TechnicalAllownce,ISNULL(cs.OthersAllownce,0) as OthersAllownce ,ISNULL(cs.EmpPresentSalary,0) as EmpPresentSalary,ISNULL(cs.AttendanceBonus,0) as AttendanceBonus ,ISNULL(cs.LunchCount,0),ISNULL(cs.LunchAllownce,0),CONVERT(VARCHAR(10), ei.EmpJoiningDate, 120) AS EmpJoiningDate,cs.PaymentMethod from dbo.Personnel_EmployeeInfo ei on  sp.EmpId=ei.EmpId inner join dbo.Personnel_EmpCurrentStatus cs on ei.EmpId = cs.EmpId and cs.isActive=1 INNER JOIN dbo.HRD_EmployeeType et ON cs.EmpTypeId = et.EmpTypeId  LEFT JOIN dbo.HRDGrade grd ON cs.GrdId = grd.GradeID  Where  cs.EmpStatus in ('1','8') AND cs.ActiveSalary='true' AND cs.CompanyId='" + CompanyId + "' and ei.EmpJoiningDate<='" + SelectDate + "' " + EmpId;
+            if (EmpTypeIds != "")
+                EmpId += " and cs.EmpTypeId in (" + EmpTypeIds + ")";
 
              return CRUD.ExecuteReturnDataTable("Select cs.CompanyId,cs.DptId,cs.DsgId,grd.GrdName,cs.EmpId,cs.EmpCardNo,ei.EmpName,et.EmpType, cs.EmpTypeId,cs.EmpStatus,cs.ActiveSalary,cs.IsActive,cs.CompanyId,cs.SftId,cs.OverTime,cs.EmpDutyType, cs.PfMember, CONVERT(VARCHAR(10), cs.PfDate, 120) AS PfDate, ISNULL(cs.PFAmount, 0) AS PFAmount, ISNULL(cs.IncomeTax, 0) AS TaxAmount, cs.BasicSalary,ISNULL(cs.MedicalAllownce,0) as MedicalAllownce,ISNULL(cs.FoodAllownce,0) as FoodAllownce,ISNULL(cs.ConvenceAllownce,0) as ConvenceAllownce, ISNULL(cs.HouseRent,0) as HouseRent,ISNULL(cs.TechnicalAllownce,0) as TechnicalAllownce,ISNULL(cs.OthersAllownce,0) as OthersAllownce ,ISNULL(cs.EmpPresentSalary,0) as EmpPresentSalary,ISNULL(cs.AttendanceBonus,0) as AttendanceBonus ,ISNULL(cs.LunchCount,0),ISNULL(cs.LunchAllownce,0),CONVERT(VARCHAR(10), ei.EmpJoiningDate, 120) AS EmpJoiningDate,cs.PaymentMethod from dbo.Personnel_EmployeeInfo ei inner join dbo.Personnel_EmpCurrentStatus cs on ei.EmpId = cs.EmpId and cs.isActive=1 INNER JOIN dbo.HRD_EmployeeType et ON cs.EmpTypeId = et.EmpTypeId  LEFT JOIN dbo.HRDGrade grd ON cs.GrdId = grd.GradeID  Where  cs.EmpStatus in ('1','8') AND cs.ActiveSalary='true' AND cs.CompanyId='" + CompanyId + "' and ei.EmpJoiningDate<='" + SelectDate + "' "+EmpId);
         }
-        private DataTable getSeparationEmployees(string CompanyId,string EmpId, string YearMonth)
+        private DataTable getSeparationEmployees(string CompanyId,string EmpId, string YearMonth, string EmpTypeIds = "")
         {
 
             EmpId = (EmpId == "0" )?"": " and s.EmpId='" + EmpId + "'";
+            if (!string.IsNullOrEmpty(EmpTypeIds))
+                EmpId += " and cs.EmpTypeId in (" + EmpTypeIds + ")";
 
 
             //string query = "select s.EmpSeparationId,cs.CompanyId,  CONVERT(varchar(7), s.EffectiveDate, 126) as YearMonth ,CONVERT(varchar(7), s.EffectiveDate, 126) as YearMonth,cs.DptId,cs.DsgId,grd.GrdName,cs.EmpId,cs.EmpCardNo,ei.EmpName,et.EmpType, cs.EmpTypeId,cs.EmpStatus,cs.ActiveSalary,cs.IsActive,cs.CompanyId,cs.SftId,cs.OverTime,cs.EmpDutyType, cs.PfMember, CONVERT(VARCHAR(10), cs.PfDate, 120) AS PfDate, ISNULL(cs.PFAmount, 0) AS PFAmount, ISNULL(cs.IncomeTax, 0) AS TaxAmount, cs.BasicSalary,ISNULL(cs.MedicalAllownce,0) as MedicalAllownce,ISNULL(cs.FoodAllownce,0) as FoodAllownce,ISNULL(cs.ConvenceAllownce,0) as ConvenceAllownce, ISNULL(cs.HouseRent,0) as HouseRent,ISNULL(cs.TechnicalAllownce,0) as TechnicalAllownce,ISNULL(cs.OthersAllownce,0) as OthersAllownce,ISNULL(cs.EmpPresentSalary,0) as EmpPresentSalary,ISNULL(cs.AttendanceBonus,0) as AttendanceBonus,cs.LunchCount,ISNULL(cs.LunchAllownce,0) as LunchAllownce,CONVERT(VARCHAR(10), ei.EmpJoiningDate, 120) AS EmpJoiningDate,  convert(varchar(10), s.EffectiveDate,120) as EffectiveDate,cs.PaymentMethod from  Personnel_EmpSeparation s inner join dbo.Personnel_EmployeeInfo ei on  s.EmpId=ei.EmpId inner join dbo.Personnel_EmpCurrentStatus cs on ei.EmpId = cs.EmpId and cs.isActive=1 INNER JOIN dbo.HRD_EmployeeType et ON cs.EmpTypeId = et.EmpTypeId LEFT JOIN dbo.HRDGrade grd ON cs.GrdId = grd.GradeID  where cs.CompanyId = '" + CompanyId + "' AND  CONVERT(varchar(7), s.EffectiveDate, 126) = '" + YearMonth + "' AND s.IsActive = 'True' AND IsLastSeparation=1 "+ EmpId +"" ;
@@ -516,6 +599,7 @@ namespace SigmaERP.classes
             public int Activeday;
             public DateTime FromDate;
             public DateTime ToDate;
+            public DateTime SalaryMonth;
             public DataTable AttSummary;
             public Dictionary<string, (decimal KPIScore, decimal KPIBonusAmount)> KPICache;
             public Dictionary<string, DataRow> AdvanceDeductions;
@@ -524,13 +608,15 @@ namespace SigmaERP.classes
             public Dictionary<string, int> GrantOtCache;
         }
 
-        private EmpTypeMonthData loadEmpTypeMonthData(DataRow monthInfo, string IsSeperationGeneration, string CompanyId, string EmpId)
+        private EmpTypeMonthData loadEmpTypeMonthData(DataRow monthInfo, string IsSeperationGeneration, string CompanyId, string EmpId, DateTime selectedDate)
         {
+            // FromDate is always the month setup start date
             DateTime FromDate = DateTime.Parse(monthInfo["FromDate"].ToString());
             DateTime ToDate = DateTime.Parse(monthInfo["ToDate"].ToString());
-            // check half month salary and set From Date
+            // regular salary runs up to the selected date (it lies inside this month setup)
             if (IsSeperationGeneration == "0")
-                FromDate = setFromDate(CompanyId, FromDate, ToDate);
+                ToDate = selectedDate.Date;
+            DateTime SalaryMonth = getSalaryMonth(monthInfo);
 
             return new EmpTypeMonthData
             {
@@ -538,11 +624,12 @@ namespace SigmaERP.classes
                 Activeday = int.Parse(monthInfo["TotalWorkingDays"].ToString()),
                 FromDate = FromDate,
                 ToDate = ToDate,
+                SalaryMonth = SalaryMonth,
                 AttSummary = getAllAdditionalSummary(FromDate.ToString("yyyy-MM-dd"), ToDate.ToString("yyyy-MM-dd")),
-                // KPI is saved against the salary month (first day of ToDate's month)
-                KPICache = GetKPICache(ToDate.ToString("yyyy-MM") + "-01"),
-                AdvanceDeductions = getAllAdvanceDeduction(FromDate, EmpId),
-                PunishmentDeductions = getAllPunishment(EmpId, FromDate),
+                // KPI, advance and punishment are saved against the salary month
+                KPICache = GetKPICache(SalaryMonth.ToString("yyyy-MM-dd")),
+                AdvanceDeductions = getAllAdvanceDeduction(SalaryMonth, EmpId),
+                PunishmentDeductions = getAllPunishment(EmpId, SalaryMonth),
                 HolidayList = getHollidayList(FromDate, ToDate, CompanyId),
                 GrantOtCache = GetGrantOTCache(CompanyId, FromDate.ToString("yyyy-MM-dd"), ToDate.ToString("yyyy-MM-dd"))
             };
@@ -550,9 +637,31 @@ namespace SigmaERP.classes
 
         private DataTable getMonthInfo(string  CompanyId,string Month)
         {
-            string jjj = "select TotalDays,TotalWeekend ,FromDate,ToDate,TotalHoliday,TotalWorkingDays,EmpTypeId from tblMonthSetup where CompanyId='" + CompanyId + "' and MonthName='" + Month + "'";
-            return CRUD.ExecuteReturnDataTable("select TotalDays,TotalWeekend ,FromDate,ToDate,TotalHoliday,TotalWorkingDays,EmpTypeId from tblMonthSetup where CompanyId='" + CompanyId + "' and MonthName='" + Month + "'"); 
-            
+            return CRUD.ExecuteReturnDataTable("select MonthName,TotalDays,TotalWeekend ,FromDate,ToDate,TotalHoliday,TotalWorkingDays,EmpTypeId from tblMonthSetup where CompanyId='" + CompanyId + "' and MonthName='" + Month + "'");
+
+        }
+
+        // month setup rows (one per employee type) whose period contains the selected date;
+        // works for setups crossing months (e.g. 26th to 25th). Latest setup first if periods overlap.
+        private DataTable getMonthInfoByDate(string CompanyId, DateTime selectedDate)
+        {
+            string d = selectedDate.ToString("yyyy-MM-dd");
+            return CRUD.ExecuteReturnDataTable("select MonthName,TotalDays,TotalWeekend ,FromDate,ToDate,TotalHoliday,TotalWorkingDays,EmpTypeId from tblMonthSetup where CompanyId='" + CompanyId + "' and FromDate<='" + d + "' and ToDate>='" + d + "' order by FromDate desc");
+        }
+
+        // days of the employee's salary period that have no attendance record at all
+        private int getMissingAttendanceDays(SalaryRecord salaryRecord)
+        {
+            try
+            {
+                int periodDays = (salaryRecord.ToDate.Date - salaryRecord.FromDate.Date).Days + 1;
+                if (periodDays <= 0)
+                    return 0;
+                DataTable dtCount = CRUD.ExecuteReturnDataTable("select count(distinct convert(date,ATTDate)) as AttDays from tblAttendanceRecord where EmpId='" + salaryRecord.EmpId + "' and ATTDate>='" + salaryRecord.FromDate.ToString("yyyy-MM-dd") + "' and ATTDate<='" + salaryRecord.ToDate.ToString("yyyy-MM-dd") + "'");
+                int attDays = (dtCount != null && dtCount.Rows.Count > 0) ? int.Parse(dtCount.Rows[0]["AttDays"].ToString()) : 0;
+                return Math.Max(0, periodDays - attDays);
+            }
+            catch { return 0; }
         }
         private SalaryRecord getAttendanceStatus_Old(SalaryRecord salaryRecord)
         {
@@ -1036,6 +1145,14 @@ namespace SigmaERP.classes
                                 rule["employeeTypeIds"],
                                 salaryRecord.EmpTypeId);
                         }
+                        else if (!rule.ContainsKey("bonusRules") && rule.ContainsKey("bonusAmount"))
+                        {
+                            // flat policy format {"rules":[{"maxLeave":1,"maxLate":0,"bonusAmount":500},...]}
+                            // applies to every employee; the rule is its own bonus rule
+                            criteriaMatched = true;
+                            rule = new Dictionary<string, object>(rule);
+                            rule["bonusRules"] = new object[] { ruleObj };
+                        }
 
                         // Criteria match না করলে next rule
                         if (!criteriaMatched)
@@ -1364,12 +1481,24 @@ namespace SigmaERP.classes
             }
             catch { }
         }
-        private void updateTaxRecord(string EmpId, string YearMonth)
+        // Tax generation plans an amount for every month. The employee record holds only the latest amount, so a
+        // calculation made for later months must not change the tax of this month. An amount typed by HR
+        // (not found among the planned months) is always respected.
+        private double getTaxOfMonth(string EmpId, string YearMonth, double currentTax)
+        {
+            string tax = currentTax.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            DataTable dtTax = CRUD.ExecuteReturnDataTable("select max(TaxAmount) as TaxAmount from VatTax_IncomeTaxDetailsLog where EmpId='" + EmpId + "' and Month='" + YearMonth + "' " +
+                "and exists(select 1 from VatTax_IncomeTaxDetailsLog where EmpId='" + EmpId + "' and isPaid=0 and round(TaxAmount,0)=" + tax + ")");
+            if (dtTax == null || dtTax.Rows.Count == 0 || dtTax.Rows[0]["TaxAmount"] == DBNull.Value)
+                return currentTax;
+            return Round(double.Parse(dtTax.Rows[0]["TaxAmount"].ToString()));
+        }
+        private void updateTaxRecord(string EmpId, string YearMonth, double Tax)
         {
             try
             {
                 
-                CRUD.Execute("update VatTax_IncomeTaxDetailsLog set isPaid=1 where EmpId='" + EmpId + "' and Month='" + YearMonth + "'");
+                CRUD.Execute("update VatTax_IncomeTaxDetailsLog set isPaid=1, TaxAmount=" + Tax.ToString(System.Globalization.CultureInfo.InvariantCulture) + " where EmpId='" + EmpId + "' and Month='" + YearMonth + "'");
             }
             catch { }
         }
@@ -1382,6 +1511,22 @@ namespace SigmaERP.classes
             catch { }
 
         }
+        // removes the regular sheet of a salary month (whatever its ToDate was) for the given employee types,
+        // also catching employees of these types whose sheet was saved under another type
+        private void salarySheetClearBySalaryMonth(DateTime SalaryMonth, string CompanyId, string EmpId, string EmpTypeIds, string generateFor)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(EmpTypeIds))
+                    return;
+                string tableName = (generateFor == "regular") ? "Payroll_MonthlySalarySheet" : "Payroll_monthlysalarysheet_Compliances";
+                string empCondition = (EmpId == "0" || EmpId == "") ? "" : " and EmpId ='" + EmpId + "'";
+                CRUD.Execute("delete from " + tableName + " where CompanyId='" + CompanyId + "' AND YearMonth='" + SalaryMonth.ToString("yyyy-MM-dd") + "' AND EmpStatus in ('1','8') AND IsSeperationGeneration='0'" + empCondition +
+                    " AND (EmpTypeId in (" + EmpTypeIds + ") or EmpId in (select EmpId from Personnel_EmpCurrentStatus where IsActive=1 and CompanyId='" + CompanyId + "' and EmpTypeId in (" + EmpTypeIds + ")))");
+            }
+            catch { }
+        }
+
         private void salarySheetClear(DateTime ToDate, string CompanyId,string EmpId)
         {
             try
@@ -1584,19 +1729,18 @@ namespace SigmaERP.classes
 
         private bool HasCompleteDutyDays()
         {
+            // whole salary period of the month setup (it may start in the previous month, e.g. 26th to 25th)
+            string periodFrom = salaryRecord.FromDateForAll.ToString("yyyy-MM-dd");
+            string periodTo = salaryRecord.ToDate.ToString("yyyy-MM-dd");
             dt = new DataTable();
-            dt = CRUD.ExecuteReturnDataTable("select distinct format(ATTDate,'yyyy-MM-dd') as WeekendDate from v_tblAttendanceRecord where  ATTDate>='" + salaryRecord.FromDate.ToString("yyyy-MM") + "-" + "01" + "' and  ATTDate<='" + salaryRecord.ToDate.ToString("yyyy-MM-dd") + "' and EmpId='" + salaryRecord.EmpId + "' and ATTStatus in('W','H') ");
+            dt = CRUD.ExecuteReturnDataTable("select distinct format(ATTDate,'yyyy-MM-dd') as WeekendDate from v_tblAttendanceRecord where  ATTDate>='" + periodFrom + "' and  ATTDate<='" + periodTo + "' and EmpId='" + salaryRecord.EmpId + "' and ATTStatus in('W','H') ");
             int totalDays = dt.Rows.Count;
             dt = new DataTable();
-            dt = CRUD.ExecuteReturnDataTable("select distinct SftId, EmpId,Convert(varchar(11),ATTDate,111) as ATTDate,InHour,InMin,InSec,OutHour,OutMin,OutSec,ATTStatus from v_tblAttendanceRecord where EmpId='" + salaryRecord.EmpId + "' AND ATTStatus In ('P','L')  AND AttDate >='" + salaryRecord.FromDate.ToString("yyyy-MM") + '-' + "01" + "' AND AttDate <= '" + salaryRecord.ToDate.ToString("yyyy-MM-dd") + "' AND PaybleDays='1' ");
+            dt = CRUD.ExecuteReturnDataTable("select distinct format(ATTDate,'yyyy-MM-dd') as ATTDate from v_tblAttendanceRecord where EmpId='" + salaryRecord.EmpId + "' AND ATTStatus In ('P','L')  AND AttDate >='" + periodFrom + "' AND AttDate <= '" + periodTo + "' AND PaybleDays='1' ");
             totalDays += dt.Rows.Count;
 
-
-            string kk = @"select distinct SftId, EmpId,Convert(varchar(11),ATTDate,111) as ATTDate,InHour,InMin,InSec,OutHour,OutMin,OutSec,ATTStatus from v_tblAttendanceRecord where EmpId='" + salaryRecord.EmpId + "' AND ATTStatus In ('P','L')  AND AttDate >='" + salaryRecord.FromDate.ToString("yyyy-MM") + '-' + "01" + "' AND AttDate <= '" + salaryRecord.ToDate.ToString("yyyy-MM-dd") + "' AND PaybleDays='1' ";
-
-
             dt = new DataTable();
-            dt = CRUD.ExecuteReturnDataTable("select distinct format(ATTDate,'yyyy-MM-dd') as WeekendDate from v_tblAttendanceRecord where  ATTDate>='" + salaryRecord.FromDate.ToString("yyyy-MM") + "-" + "01" + "' and  ATTDate<='" + salaryRecord.ToDate.ToString("yyyy-MM-dd") + "' and EmpId='" + salaryRecord.EmpId + "' and ATTStatus in('LV') ");
+            dt = CRUD.ExecuteReturnDataTable("select distinct format(ATTDate,'yyyy-MM-dd') as WeekendDate from v_tblAttendanceRecord where  ATTDate>='" + periodFrom + "' and  ATTDate<='" + periodTo + "' and EmpId='" + salaryRecord.EmpId + "' and ATTStatus in('LV') ");
             totalDays += dt.Rows.Count;
             if (totalDays != salaryRecord.DaysInMonth)
                 return false;
@@ -1854,22 +1998,20 @@ namespace SigmaERP.classes
     
             public  string GetAdditionalSummaryJosn(DataTable dtAttendance, string empId,double mobilebillDeduct,double returnPerDeduc, Dictionary<string, (decimal KPIScore, decimal KPIBonusAmount)> kpiCache, Dictionary<string, int> grantOTCache)
             {
-                DataRow row = dtAttendance.AsEnumerable()
-                    .FirstOrDefault(r => r.Field<string>("EmpId") == empId);
+                DataRow row = dtAttendance == null ? null : dtAttendance.AsEnumerable()
+                    .FirstOrDefault(r => r["EmpId"].ToString() == empId);
                var KpIData = GetKPIData(empId,kpiCache);
-                if (row == null)
-                {
-                    return "{}";
-                }
+                // no attendance in the period: attendance values are 0, but KPI and deductions must still be kept
+                Func<string, int> att = col => (row == null || row[col] == DBNull.Value) ? 0 : Convert.ToInt32(row[col]);
             var obj = new
                 {
-                    TotalWorkingHour= Convert.ToInt32(row["TotalWorkingHour"]),
-                    WeekendDutyMinutes = Convert.ToInt32(row["WeekendDutyMinutes"]),
-                    WeekendDutyDays = Convert.ToInt32(row["WeekendDutyDays"]),
-                    HolidayDutyMinutes = Convert.ToInt32(row["HolidayDutyMinutes"]),
-                    HolidayDutyDays = Convert.ToInt32(row["HolidayDutyDays"]),
-                    LateMinutes = Convert.ToInt32(row["LateMinutes"]),
-                    OTMinutes = Convert.ToInt32(row["OTMinutes"]),
+                    TotalWorkingHour= att("TotalWorkingHour"),
+                    WeekendDutyMinutes = att("WeekendDutyMinutes"),
+                    WeekendDutyDays = att("WeekendDutyDays"),
+                    HolidayDutyMinutes = att("HolidayDutyMinutes"),
+                    HolidayDutyDays = att("HolidayDutyDays"),
+                    LateMinutes = att("LateMinutes"),
+                    OTMinutes = att("OTMinutes"),
                     KPIScore = KpIData.KPIScore,
                     KPIAMount = KpIData.KPIBonusAmount,
                     MobileBillDeduct = mobilebillDeduct,
@@ -1897,7 +2039,9 @@ namespace SigmaERP.classes
 
                     switch (pName)
                     {
+                        // adjustment page saves "Mobile Bill deduction"; older rows may have "Mobile Bill"
                         case "mobile bill":
+                        case "mobile bill deduction":
                             mobile += amount;
                             break;
 
@@ -1915,8 +2059,10 @@ namespace SigmaERP.classes
             return (mobile, returnParcel, mobile + returnParcel + other);
         }
 
-        private  DataTable getAllAdditionalSummary(string fromDate,string toDate)
+        // empId given: summary of that employee only (separation uses the employee's own period)
+        private  DataTable getAllAdditionalSummary(string fromDate,string toDate,string empId = "")
         {
+            string empCondition = string.IsNullOrEmpty(empId) ? "" : " AND EmpId='" + empId + "'";
             string query = @"SELECT
             EmpId,
             SUM(CASE WHEN ATTStatus not in('W','H') THEN DATEDIFF(HOUR, '00:00:00', StayTime) ELSE 0 END) AS TotalWorkingHour,
@@ -1924,10 +2070,11 @@ namespace SigmaERP.classes
             SUM(CASE WHEN ATTStatus = 'W' AND StayTime > '00:00:00' THEN 1  ELSE 0  END) AS WeekendDutyDays,
             SUM(CASE WHEN ATTStatus = 'H' THEN DATEDIFF(MINUTE, '00:00:00', StayTime) ELSE 0 END) AS HolidayDutyMinutes,
             SUM(CASE WHEN ATTStatus = 'H' AND StayTime > '00:00:00' THEN 1  ELSE 0 END) AS HolidayDutyDays,
-            SUM(DATEDIFF(MINUTE, '00:00:00', LateTime)) AS LateMinutes,
+            -- only payable days: a non payable day is already deducted in full as absent
+            SUM(CASE WHEN PaybleDays = '1' THEN DATEDIFF(MINUTE, '00:00:00', LateTime) ELSE 0 END) AS LateMinutes,
             SUM(DATEDIFF(MINUTE, '00:00:00', TotalOverTime)) AS OTMinutes
 
-            FROM tblAttendanceRecord WHERE ATTDate BETWEEN '" + fromDate + "' AND '"+ toDate + "' GROUP BY EmpId; ";
+            FROM tblAttendanceRecord WHERE ATTDate BETWEEN '" + fromDate + "' AND '"+ toDate + "'" + empCondition + " GROUP BY EmpId; ";
 
             dt = new DataTable();
             dt = CRUD.ExecuteReturnDataTable(query);
@@ -1961,9 +2108,10 @@ namespace SigmaERP.classes
 
 
 
-        private  Dictionary<string, int> GetGrantOTCache(string companyId,string fromDate,string toDate)
+        private  Dictionary<string, int> GetGrantOTCache(string companyId,string fromDate,string toDate,string empId = "")
         {
-            string query = @"SELECT  ot.EmpId,SUM(CASE WHEN DATEDIFF(MINUTE, '00:00:00', at.OverTime) <= DATEDIFF(MINUTE, '00:00:00', ot.OverTimeLimit) THEN DATEDIFF(MINUTE, '00:00:00', at.OverTime) ELSE DATEDIFF(MINUTE, '00:00:00', ot.OverTimeLimit) END) AS GrantOverTimeMinutes FROM tblOvertimeConfiguration ot INNER JOIN tblAttendanceRecord at ON ot.OverTimeDate = at.ATTDate AND ot.EmpId = at.EmpId WHERE ot.CompanyId = '"+companyId+"' AND ot.OverTimeDate >= '"+fromDate+"' AND ot.OverTimeDate <= '"+toDate+@"'
+            string empCondition = string.IsNullOrEmpty(empId) ? "" : " AND ot.EmpId='" + empId + "'";
+            string query = @"SELECT  ot.EmpId,SUM(CASE WHEN DATEDIFF(MINUTE, '00:00:00', at.OverTime) <= DATEDIFF(MINUTE, '00:00:00', ot.OverTimeLimit) THEN DATEDIFF(MINUTE, '00:00:00', at.OverTime) ELSE DATEDIFF(MINUTE, '00:00:00', ot.OverTimeLimit) END) AS GrantOverTimeMinutes FROM tblOvertimeConfiguration ot INNER JOIN tblAttendanceRecord at ON ot.OverTimeDate = at.ATTDate AND ot.EmpId = at.EmpId WHERE ot.CompanyId = '"+companyId+"' AND ot.OverTimeDate >= '"+fromDate+"' AND ot.OverTimeDate <= '"+toDate+@"'" + empCondition + @"
               GROUP BY ot.EmpId";
             dt = new DataTable();
             dt = CRUD.ExecuteReturnDataTable(query);

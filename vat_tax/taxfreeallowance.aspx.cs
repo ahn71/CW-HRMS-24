@@ -20,11 +20,6 @@ namespace SigmaERP.vat_tax
         protected void Page_Load(object sender, EventArgs e)
         {
 
-            ViewState["__ReadAction__"] = "0";
-            ViewState["__WriteAction__"] = "0";
-            ViewState["__UpdateAction__"] = "0";
-            ViewState["__DeletAction__"] = "0";
-
             int[] pagePermission = { 415, 416, 417, 418 };
 
             sqlDB.connectionString = Glory.getConnectionString();
@@ -32,9 +27,13 @@ namespace SigmaERP.vat_tax
             lblMessage.InnerText = "";
             if (!IsPostBack)
             {
+                ViewState["__ReadAction__"] = "0";
+                ViewState["__WriteAction__"] = "0";
+                ViewState["__UpdateAction__"] = "0";
+                ViewState["__DeletAction__"] = "0";
                 int[] userPagePermition = AccessControl.hasPermission(pagePermission);
                 if (!userPagePermition.Any())
-                    //Response.Redirect(Routing.defualtUrl);
+                    Response.Redirect(Routing.defualtUrl);
                 setPrivilege(userPagePermition);
 
             }
@@ -52,16 +51,15 @@ namespace SigmaERP.vat_tax
                 ViewState["__CompanyId__"] = getCookies["__CompanyId__"].ToString();
 
                 ViewState["__UserType__"] = getCookies["__getUserType__"].ToString();
-                classes.commonTask.LoadBranch(ddlCompanyName, ViewState["__CompanyId__"].ToString());
                 //string[] AccessPermission = new string[0];               
                 //AccessPermission = checkUserPrivilege.checkUserPrivilegeForSettigs(ViewState["__CompanyId__"].ToString(), getUserId, ComplexLetters.getEntangledLetters(ViewState["__UserType__"].ToString()), "taxfreeallowance.aspx", ddlCompanyName, gvtaxfreeallowance, btnSave);
-                if (permission.Contains(411))
+                if (permission.Contains(415))
                     ViewState["__ReadAction__"] = "1";
-                if (permission.Contains(412))
+                if (permission.Contains(416))
                     ViewState["__WriteAction__"] = "1";
-                if (permission.Contains(413))
+                if (permission.Contains(417))
                     ViewState["__UpdateAction__"] = "1";
-                if (permission.Contains(414))
+                if (permission.Contains(418))
                     ViewState["__DeletAction__"] = "1";
                 checkInitialPermission();
                 loadTaxFreeAllowance();
@@ -97,8 +95,13 @@ namespace SigmaERP.vat_tax
         }
         private void Save()
         {
+            if (ViewState["__WriteAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
+            lblMessage.InnerText = "error->Could not save. Please check the values.";
             try
             {
+                decimal number;
+                if (!decimal.TryParse(txtConvenceAllownce.Text, out number) || !decimal.TryParse(txtHouseRent.Text, out number) || !decimal.TryParse(txtMedicalAllownce.Text, out number))
+                    return;
                 SqlCommand cmd = new SqlCommand("Delete From VatTax_TaxFreeAllowance", sqlDB.connection);
                 cmd.ExecuteNonQuery();
                 string[] getColumns = { "ConvenceAllownce", "HouseRent", "MedicalAllownce" };
@@ -111,10 +114,12 @@ namespace SigmaERP.vat_tax
                     lblMessage.InnerText = "success->Successfully Save";
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
         private void Update()
         {
+            if (ViewState["__UpdateAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
+            lblMessage.InnerText = "error->Could not save. Please check the values.";
             try
             {
                 string[] getColumns = { "ConvenceAllownce", "HouseRent", "MedicalAllownce" };
@@ -128,8 +133,13 @@ namespace SigmaERP.vat_tax
                     allClear();
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
+        protected void btnNew_Click(object sender, EventArgs e)
+        {
+            allClear();
+        }
+
         private void allClear()
         {
             txtConvenceAllownce.Text = "";
@@ -138,12 +148,12 @@ namespace SigmaERP.vat_tax
             if (ViewState["__WriteAction__"].Equals("0"))
             {
                 btnSave.Enabled = false;
-                btnSave.CssClass = "";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
             }
             else
             {
                 btnSave.Enabled = true;
-                btnSave.CssClass = "Pbutton";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
             }
             btnSave.Text = "Save";
         }
@@ -166,17 +176,18 @@ namespace SigmaERP.vat_tax
                     if (ViewState["__UpdateAction__"].Equals("0"))
                     {
                         btnSave.Enabled = false;
-                        btnSave.CssClass = "";
+                        btnSave.CssClass = "tax-btn tax-btn-primary";
                     }
                     else
                     {
                         btnSave.Enabled = true;
-                        btnSave.CssClass = "Pbutton";
+                        btnSave.CssClass = "tax-btn tax-btn-primary";
                     }
 
                 }
                 else if (e.CommandName.Equals("deleterow"))
                 {
+                    if (ViewState["__DeletAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
                     int rIndex = Convert.ToInt32(e.CommandArgument.ToString());
 
                     SQLOperation.forDeleteRecordByIdentifier("VatTax_TaxFreeAllowance", "TFSN", gvtaxfreeallowance.DataKeys[rIndex].Values[0].ToString(), sqlDB.connection);
@@ -187,16 +198,16 @@ namespace SigmaERP.vat_tax
 
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
         private void setValueToControl(int rIndex, string getSL)
         {
             try
             {
                 ViewState["__getSL__"] = getSL;
-                txtConvenceAllownce.Text = gvtaxfreeallowance.Rows[rIndex].Cells[0].Text;
-                txtHouseRent.Text = gvtaxfreeallowance.Rows[rIndex].Cells[1].Text;
-                txtMedicalAllownce.Text = gvtaxfreeallowance.Rows[rIndex].Cells[2].Text;
+                txtConvenceAllownce.Text = HttpUtility.HtmlDecode(gvtaxfreeallowance.Rows[rIndex].Cells[0].Text).Trim();
+                txtHouseRent.Text = HttpUtility.HtmlDecode(gvtaxfreeallowance.Rows[rIndex].Cells[1].Text).Trim();
+                txtMedicalAllownce.Text = HttpUtility.HtmlDecode(gvtaxfreeallowance.Rows[rIndex].Cells[2].Text).Trim();
             }
             catch { }
         }
@@ -207,8 +218,6 @@ namespace SigmaERP.vat_tax
             {
                 if (e.Row.RowType == DataControlRowType.DataRow)
                 {
-                    e.Row.Attributes["onmouseover"] = "javascript:SetMouseOver(this)";
-                    e.Row.Attributes["onmouseout"] = "javascript:SetMouseOut(this)";
                 }
             }
             catch { }
@@ -244,14 +253,14 @@ namespace SigmaERP.vat_tax
             if (ViewState["__WriteAction__"].ToString().Equals("0"))
             {
                 btnSave.Enabled = false;
-                btnSave.CssClass = "";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
 
 
             }
             else
             {
                 btnSave.Enabled = true;
-                btnSave.CssClass = "Pbutton";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
             }
 
         }

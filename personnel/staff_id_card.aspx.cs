@@ -30,8 +30,9 @@ namespace SigmaERP.personnel
                     Response.Redirect(Routing.defualtUrl);
 
                 setPrivilege();               
-                classes.commonTask.LoadEmpType(rblEmpType);
+                LoadEmpTypeWithAll();
                 ddlBranch.SelectedValue = ViewState["__CompanyId__"].ToString();
+                LoadUnits();
                 trddldepname.Visible = false;
                 trddlempcardno.Visible = false;
                 LoadAllStaff();
@@ -67,8 +68,8 @@ namespace SigmaERP.personnel
                 CompanyID = (ddlBranch.SelectedValue == "0000") ? ViewState["__CompanyId__"].ToString() : ddlBranch.SelectedValue;
                 string condition = AccessControl.loadEmpCardNumber(CompanyID);
                 dt = new DataTable();
-                sqlDB.fillDataTable("Select MAX(SN) as SN,EmpId,EmpId,EmpCardNo+'('+EmpProximityNo+')' +' [ '+EmpName+' ]' as EmpCardNo  From v_EmployeeDetails where CompanyId='" + CompanyID + "' and EmpTypeId="+rblEmpType.SelectedValue+" and EmpStatus in ('1','8')" +
-                                    " and  ActiveSalary='True' and "+ condition + " Group by EmpId,EmpCardNo,EmpName,DptCode,CustomOrdering,EmpProximityNo order by DptCode,CustomOrdering", dt);
+                sqlDB.fillDataTable("Select MAX(SN) as SN,EmpId,EmpId,EmpCardNo+'('+EmpProximityNo+')' +' [ '+EmpName+' ]' as EmpCardNo  From v_EmployeeDetails where CompanyId='" + CompanyID + "'" + EmpTypeFilter() + " and EmpStatus in ('1','8')" +
+                                    " and  ActiveSalary='True' and "+ condition + UnitFilter() + " Group by EmpId,EmpCardNo,EmpName,DptCode,CustomOrdering,EmpProximityNo order by DptCode,CustomOrdering", dt);
                 lstAll.DataSource = dt;
                 lstAll.DataTextField = "EmpCardNo";
                 lstAll.DataValueField = "SN";
@@ -131,7 +132,7 @@ namespace SigmaERP.personnel
         {
             CompanyID = (ddlBranch.SelectedValue == "0000") ? ViewState["__CompanyId__"].ToString() : ddlBranch.SelectedValue;
             dt = new DataTable();
-            sqlDB.fillDataTable("Select MAX(SN) as SN,EmpId, EmpId,EmpCardNo+'('+EmpProximityNo+')' +' [ '+EmpName+' ]' as EmpCardNo  From v_EmployeeDetails where CompanyId='" + CompanyID + "' and EmpTypeId="+rblEmpType.SelectedValue+ " and EmpStatus in ('1','8') and  ActiveSalary='True' Group by EmpId,EmpCardNo,EmpName,DptCode,CustomOrdering,EmpProximityNo order by DptCode,CustomOrdering", dt);
+            sqlDB.fillDataTable("Select MAX(SN) as SN,EmpId, EmpId,EmpCardNo+'('+EmpProximityNo+')' +' [ '+EmpName+' ]' as EmpCardNo  From v_EmployeeDetails where CompanyId='" + CompanyID + "'" + EmpTypeFilter() + " and EmpStatus in ('1','8') and  ActiveSalary='True'" + UnitFilter() + " Group by EmpId,EmpCardNo,EmpName,DptCode,CustomOrdering,EmpProximityNo order by DptCode,CustomOrdering", dt);
             dl.DataSource = dt;
             dl.DataTextField = "EmpCardNo";
             dl.DataValueField = "SN";
@@ -149,8 +150,8 @@ namespace SigmaERP.personnel
             
             CompanyID = (ddlBranch.SelectedValue == "0000") ? ViewState["__CompanyId__"].ToString() : ddlBranch.SelectedValue;
             dt = new DataTable();
-            sqlDB.fillDataTable("Select MAX(SN) as SN,EmpId,EmpCardNo+' [ '+EmpName+' ]' as EmpCardNo  From v_EmployeeDetails where CompanyId='" + CompanyID + "' and DptId= '"+ddlDepName.SelectedValue+"' and EmpTypeId="+rblEmpType.SelectedValue+" and EmpStatus in ('1','8')" +
-                                    " and  ActiveSalary='True' Group by EmpId,EmpCardNo,EmpName,CustomOrdering order by CustomOrdering", dt); lstAll.DataSource = dt;
+            sqlDB.fillDataTable("Select MAX(SN) as SN,EmpId,EmpCardNo+' [ '+EmpName+' ]' as EmpCardNo  From v_EmployeeDetails where CompanyId='" + CompanyID + "' and DptId= '"+ddlDepName.SelectedValue+"'" + EmpTypeFilter() + " and EmpStatus in ('1','8')" +
+                                    " and  ActiveSalary='True'" + UnitFilter() + " Group by EmpId,EmpCardNo,EmpName,CustomOrdering order by CustomOrdering", dt); lstAll.DataSource = dt;
             lstAll.DataTextField = "EmpCardNo";
             lstAll.DataValueField = "SN";
             lstAll.DataBind();
@@ -207,7 +208,7 @@ namespace SigmaERP.personnel
                     else setPredicate += ",'" + lstSelected.Items[b].Value + "'";
                 }
                 DataTable dt = new DataTable();
-                string query = "SELECT CompanyId, EmpProximityNo as EmpCardNo,convert(varchar(10), EmpJoiningDate,105) as EmpJoiningDate, AddressBangla, EmpNameBn, DptNameBn, DsgNameBn, NationIDCardNo, EmergencyPhoneNo, EmpPicture, BloodGroup, PerDstBangla, PerThNameBn, PerVillageBangla, PerPOBangla,SignatureImage,EmpName,DsgName,DptName,Telephone,CompanyNameBangla FROM    v_EmployeeProfile where SN " + setPredicate + " and ActiveSalary='True'  order by DptCode,CustomOrdering";
+                string query = "SELECT v.CompanyId, v.EmpProximityNo as EmpCardNo, convert(varchar(10), v.EmpJoiningDate,105) as EmpJoiningDate, v.AddressBangla, v.EmpNameBn, v.DptNameBn, v.DsgNameBn, v.NationIDCardNo, v.EmergencyPhoneNo, v.EmpPicture, v.BloodGroup, v.PerDstBangla, v.PerThNameBn, v.PerVillageBangla, v.PerPOBangla, v.SignatureImage, v.EmpName, v.DsgName, v.DptName, v.Telephone, v.CompanyNameBangla, v.MobileNo, v.PresentAd, v.PermanentAd, isnull(u.UnitName,'') as UnitName FROM v_EmployeeProfile v left join Personnel_EmpCurrentStatus ecs on ecs.SN=v.SN left join HRDUnits u on u.UnitId=ecs.UnitId where v.SN " + setPredicate + " and v.ActiveSalary='True' order by v.DptCode, v.CustomOrdering";
 
                 sqlDB.fillDataTable(query, dt);
                 Session["__WorkerID__"] = dt;
@@ -235,7 +236,7 @@ namespace SigmaERP.personnel
                     return;
                 }
                 DataTable dt = new DataTable();
-                sqlDB.fillDataTable("SELECT CompanyId, EmpProximityNo as EmpCardNo,convert(varchar(10), EmpJoiningDate,105) as EmpJoiningDate, AddressBangla, EmpNameBn, DptNameBn, DsgNameBn, NationIDCardNo, EmergencyPhoneNo, EmpPicture, BloodGroup, PerDstBangla, PerThNameBn, PerVillageBangla, PerPOBangla,SignatureImage,Telephone,CompanyNameBangla from v_EmployeeProfile where SN=" + ddlEmpCardNo.SelectedValue + " and ActiveSalary='True' ", dt);
+                sqlDB.fillDataTable("SELECT v.CompanyId, v.EmpProximityNo as EmpCardNo, convert(varchar(10), v.EmpJoiningDate,105) as EmpJoiningDate, v.AddressBangla, v.EmpNameBn, v.DptNameBn, v.DsgNameBn, v.NationIDCardNo, v.EmergencyPhoneNo, v.EmpPicture, v.BloodGroup, v.PerDstBangla, v.PerThNameBn, v.PerVillageBangla, v.PerPOBangla, v.SignatureImage, v.EmpName, v.DsgName, v.DptName, v.Telephone, v.CompanyNameBangla, v.MobileNo, v.PresentAd, v.PermanentAd, isnull(u.UnitName,'') as UnitName FROM v_EmployeeProfile v left join Personnel_EmpCurrentStatus ecs on ecs.SN=v.SN left join HRDUnits u on u.UnitId=ecs.UnitId where v.SN=" + ddlEmpCardNo.SelectedValue + " and v.ActiveSalary='True'", dt);
                 Session["__WorkerID__"] = dt;
                 if (dt.Rows.Count > 0)
                 {
@@ -404,8 +405,75 @@ namespace SigmaERP.personnel
             AddRemoveAll(lstSelected,lstAll);
         }
 
+        // ------------------------------------------------------------------
+        // Unit filter
+        // ------------------------------------------------------------------
+        private void LoadUnits()
+        {
+            try
+            {
+                string companyId = (ddlBranch.SelectedValue == "0000" || ddlBranch.SelectedValue == "") ? ViewState["__CompanyId__"].ToString() : ddlBranch.SelectedValue;
+                DataTable dtUnit = new DataTable();
+                sqlDB.fillDataTable("Select UnitId, UnitName From HRDUnits where CompanyId='" + companyId.Replace("'", "''") + "' and IsActive=1 order by UnitName", dtUnit);
+                ddlUnit.Items.Clear();
+                ddlUnit.Items.Add(new ListItem("All Unit", "0"));
+                foreach (DataRow r in dtUnit.Rows)
+                    ddlUnit.Items.Add(new ListItem(r["UnitName"].ToString(), r["UnitId"].ToString()));
+            }
+            catch { }
+        }
+
+        /// <summary>Employee type radio list with an "All" option that is always shown and selected by default.</summary>
+        private void LoadEmpTypeWithAll()
+        {
+            DataTable dtType = new DataTable();
+            sqlDB.fillDataTable("SELECT EmpType, EmpTypeId FROM HRD_EmployeeType order by EmpTypeId", dtType);
+            rblEmpType.Items.Clear();
+            rblEmpType.Items.Add(new ListItem("All", "0"));
+            foreach (DataRow r in dtType.Rows)
+                rblEmpType.Items.Add(new ListItem(r["EmpType"].ToString(), r["EmpTypeId"].ToString()));
+            rblEmpType.Items[0].Selected = true;
+        }
+
+        /// <summary>SQL condition for the selected employee type ("" when All).</summary>
+        private string EmpTypeFilter()
+        {
+            int empTypeId;
+            if (!int.TryParse(rblEmpType.SelectedValue, out empTypeId) || empTypeId == 0)
+                return "";
+            return " and EmpTypeId=" + empTypeId;
+        }
+
+        /// <summary>SQL condition for the selected unit ("" when All Unit).</summary>
+        private string UnitFilter()
+        {
+            int unitId;
+            if (ddlUnit.Items.Count == 0 || !int.TryParse(ddlUnit.SelectedValue, out unitId) || unitId == 0)
+                return "";
+            return " and UnitId=" + unitId;
+        }
+
+        protected void ddlUnit_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            lstSelected.Items.Clear();
+            if (rdbAll.Checked == true)
+                LoadAllStaff();
+            else if (rdbDeptWise.Checked == true)
+            {
+                if (ddlDepName.SelectedItem != null && ddlDepName.SelectedItem.Text.Trim() != "")
+                    LoadDiptwiseCardNo();
+                else
+                    lstAll.Items.Clear();
+            }
+            else if (rdbIndividual.Checked == true)
+                LoadStaffCardNo(ddlEmpCardNo);
+            ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "loadcardNo();", true);
+        }
+
         protected void ddlBranch_SelectedIndexChanged(object sender, EventArgs e)
         {
+            LoadUnits();
+            lstSelected.Items.Clear();
             if (rdbAll.Checked == true)
                 LoadAllStaff();
             else if (rdbDeptWise.Checked == true)   

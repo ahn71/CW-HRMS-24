@@ -23,6 +23,12 @@
             width: 108px;
         }
        
+      .emp-search{
+            width:100%;
+            height:30px;
+            margin-bottom:5px;
+            padding:4px 8px;
+        }
       .tdWidth{
             width:400px;
             height:40px;
@@ -56,6 +62,7 @@
      <asp:UpdatePanel runat="server" ID="up1">
          <Triggers>
              <asp:AsyncPostBackTrigger ControlID="ddlBranch" />
+             <asp:AsyncPostBackTrigger ControlID="ddlUnit" />
              <asp:AsyncPostBackTrigger ControlID="rdbAll" />
              <asp:AsyncPostBackTrigger ControlID="rdbDeptWise" />
              <asp:AsyncPostBackTrigger ControlID="rdbIndividual" />
@@ -80,6 +87,15 @@
                                     <td>:</td>
                                     <td class="tdWidth">
                                         <asp:DropDownList ID="ddlBranch" ClientIDMode="Static" CssClass="form-control select_width" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlBranch_SelectedIndexChanged">
+                                        </asp:DropDownList>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Unit
+                                    </td>
+                                    <td>:</td>
+                                    <td class="tdWidth">
+                                        <asp:DropDownList ID="ddlUnit" ClientIDMode="Static" CssClass="form-control select_width" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlUnit_SelectedIndexChanged">
                                         </asp:DropDownList>
                                     </td>
                                 </tr>
@@ -133,18 +149,19 @@
                             
                         <div id="workerlist" runat="server" class="id_card" style="background-color:white; width:61%;">
                             <div class="id_card_left EilistL">
-                                <asp:ListBox ID="lstAll" runat="server" CssClass="lstdata EilistCec" SelectionMode="Multiple"></asp:ListBox>
+                                <input type="text" id="txtEmpSearch" class="form-control emp-search" placeholder="Search card no / name..." autocomplete="off" />
+                                <asp:ListBox ID="lstAll" runat="server" ClientIDMode="Static" CssClass="lstdata EilistCec" SelectionMode="Multiple"></asp:ListBox>
                             </div>
                             <div class="id_card_center EilistC">
                                 <table style="margin-top:0px;" class="employee_table">
                                     <tr>
                                         <td>
-                                            <asp:Button ID="btnAddItem" Class="arrow_button" runat="server" Text=">" OnClick="btnAddItem_Click" />
+                                            <asp:Button ID="btnAddItem" ClientIDMode="Static" Class="arrow_button" runat="server" Text=">" OnClick="btnAddItem_Click" OnClientClick="deselectHidden(); return true;" />
                                         </td>
                                     </tr>
                                     <tr>
                                         <td>
-                                            <asp:Button ID="btnAddAllItem" Class="arrow_button" runat="server" Text=">>" OnClick="btnAddAllItem_Click" />
+                                            <asp:Button ID="btnAddAllItem" Class="arrow_button" runat="server" Text=">>" OnClick="btnAddAllItem_Click" OnClientClick="return addAllVisible();" />
                                         </td>
                                     </tr>
                                     <tr>
@@ -196,7 +213,38 @@
             loadcardNo();
         }
 
-        
+        // ---------- Employee list search (card no / name) ----------
+        // delegated so it keeps working after UpdatePanel partial postbacks
+        $(document).on('input', '#txtEmpSearch', function () {
+            var term = $.trim($(this).val()).toLowerCase();
+            $('#lstAll option').each(function () {
+                var match = term === '' || $(this).text().toLowerCase().indexOf(term) > -1;
+                $(this).toggle(match);
+                if (!match) this.selected = false;
+            });
+        });
+        $(document).on('keydown', '#txtEmpSearch', function (e) {
+            if (e.keyCode === 13) { e.preventDefault(); return false; } // Enter must not submit the form
+        });
+
+        function deselectHidden() {
+            $('#lstAll option').each(function () {
+                if (this.style.display === 'none') this.selected = false;
+            });
+        }
+
+        // ">>" : when a search is active, move only the employees that match the search
+        function addAllVisible() {
+            var term = $.trim($('#txtEmpSearch').val() || '');
+            if (term === '') return true;
+            $('#lstAll option').each(function () {
+                this.selected = this.style.display !== 'none';
+            });
+            $('#btnAddItem').click();
+            return false;
+        }
+
+
          function goToNewTabandWindow(url) {
              window.open(url);
              loadcardNo();

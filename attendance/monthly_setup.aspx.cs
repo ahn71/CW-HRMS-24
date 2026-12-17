@@ -43,7 +43,7 @@ namespace SigmaERP.attendance
                 ViewState["__UpdateAction__"] = "0";
                 ViewState["__DeletAction__"] = "0";
                 int[] userPagePermition = AccessControl.hasPermission(pagePermission);
-                classes.commonTask.loadEmpTye(ddlEmpType);
+                loadEmpTypeList();
                 if (!userPagePermition.Any())
                     Response.Redirect(Routing.defualtUrl);
 
@@ -93,6 +93,57 @@ namespace SigmaERP.attendance
 
         }
 
+        private void loadEmpTypeList()
+        {
+            try
+            {
+                DataTable dt = new DataTable();
+                sqlDB.fillDataTable("select EmpTypeId,EmpType from HRD_EmployeeType", dt);
+                cblEmpType.DataSource = dt;
+                cblEmpType.DataValueField = "EmpTypeId";
+                cblEmpType.DataTextField = "EmpType";
+                cblEmpType.DataBind();
+            }
+            catch { }
+        }
+
+        // selected employee types; if none selected keep old behaviour (EmptypeId = 0)
+        private List<string> getSelectedEmpTypes()
+        {
+            List<string> list = cblEmpType.Items.Cast<ListItem>().Where(i => i.Selected).Select(i => i.Value).ToList();
+            if (list.Count == 0) list.Add("0");
+            return list;
+        }
+
+        private string getEmpTypeName(string empTypeId)
+        {
+            ListItem li = cblEmpType.Items.FindByValue(empTypeId);
+            return li != null ? li.Text : "No Type";
+        }
+
+        private string getMonthId(string monthName, string companyId, string empTypeId)
+        {
+            DataTable dt = new DataTable();
+            sqlDB.fillDataTable("select MonthId from tblMonthSetup where MonthName='" + monthName + "' And CompanyId='" + companyId + "' And ISNULL(EmptypeId,0)=" + int.Parse(empTypeId), dt);
+            return dt.Rows.Count > 0 ? dt.Rows[0]["MonthId"].ToString() : "";
+        }
+
+        // EmpTypeGroup column keeps the employee types saved together as JSON, e.g. [1,3]
+        private static string toEmpTypeJson(List<string> empTypes)
+        {
+            return "[" + string.Join(",", empTypes.Select(t => int.Parse(t).ToString())) + "]";
+        }
+
+        private static List<string> fromEmpTypeJson(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return new List<string>();
+            return json.Trim().TrimStart('[').TrimEnd(']')
+                       .Split(',')
+                       .Select(x => x.Trim().Trim('"'))
+                       .Where(x => x != "")
+                       .ToList();
+        }
+
         private void saveMonthSetup()
         {
             try
@@ -102,19 +153,31 @@ namespace SigmaERP.attendance
                 string[] epd = txtExpectedPaymetnDate.Text.Trim().Split('-');
                 byte isActive = (ddlMonthStatus.SelectedItem.Text.ToString().Equals("Active")) ? (byte)1 : (byte)0;
                 string CompanyId = (ddlCompanyList.SelectedValue.ToString().Equals("0000")) ? ViewState["__CompanyId__"].ToString() : ddlCompanyList.SelectedValue.ToString();
+                string monthName = txtMonthName.Text.Trim();
+                List<string> empTypes = getSelectedEmpTypes();
 
-                string[] getColumns = { "MonthName", "FromDate", "ToDate", "TotalDays", "TotalWeekend", "TotalHoliday", "TotalWorkingDays", "ExpectedPaymentDate", "MonthStatus", "CompanyId", "UserId", "EmptypeId" };
-                string[] getValues = { txtMonthName.Text.Trim(), fd[2]+"-"+fd[1]+"-"+fd[0],
-                                       td[2]+"-"+td[1]+"-"+td[0], txtTotalNOofDay.Text.Trim(),
-                                       txtTotalWeekend.Text.Trim(), txtTotalHoliday.Text.Trim(), txtTotalWorkingDays.Text.Trim(),
-                                       epd[2]+"-"+epd[1]+"-"+epd[0], isActive.ToString(),
-                                       CompanyId,ViewState["__getUserId__"].ToString(), ddlEmpType.SelectedValue};
-                if (SQLOperation.forSaveValue("tblMonthSetup", getColumns, getValues, sqlDB.connection) == true)
+                // stop if any selected type already has this month setup
+                List<string> already = empTypes.Where(t => getMonthId(monthName, CompanyId, t) != "").Select(getEmpTypeName).ToList();
+                if (already.Any())
                 {
-                    saveAttendance_WeekendInfo();
-                    lblMessage.InnerText = "success->Successfully month setup saved";
-                    LoadGrid(); Clear();
+                    lblMessage.InnerText = "error->" + monthName + " month already setuped for: " + string.Join(", ", already);
+                    return;
                 }
+
+                string groupJson = toEmpTypeJson(empTypes);
+                string[] getColumns = { "MonthName", "FromDate", "ToDate", "TotalDays", "TotalWeekend", "TotalHoliday", "TotalWorkingDays", "ExpectedPaymentDate", "MonthStatus", "CompanyId", "UserId", "EmptypeId", "EmpTypeGroup" };
+                foreach (string empTypeId in empTypes)
+                {
+                    string[] getValues = { monthName, fd[2]+"-"+fd[1]+"-"+fd[0],
+                                           td[2]+"-"+td[1]+"-"+td[0], txtTotalNOofDay.Text.Trim(),
+                                           txtTotalWeekend.Text.Trim(), txtTotalHoliday.Text.Trim(), txtTotalWorkingDays.Text.Trim(),
+                                           epd[2]+"-"+epd[1]+"-"+epd[0], isActive.ToString(),
+                                           CompanyId,ViewState["__getUserId__"].ToString(), empTypeId, groupJson};
+                    if (SQLOperation.forSaveValue("tblMonthSetup", getColumns, getValues, sqlDB.connection) == true)
+                        saveAttendance_WeekendInfo(getMonthId(monthName, CompanyId, empTypeId), CompanyId);
+                }
+                lblMessage.InnerText = "success->Successfully month setup saved";
+                LoadGrid(); Clear();
             }
             catch (SqlException sex)
             {
@@ -136,37 +199,97 @@ namespace SigmaERP.attendance
                 string[] epd = txtExpectedPaymetnDate.Text.Trim().Split('-');
                 byte isActive = (ddlMonthStatus.SelectedItem.Text.ToString().Equals("Active")) ? (byte)1 : (byte)0;
                 string CompanyId = (ddlCompanyList.SelectedValue.ToString().Equals("0000")) ? ViewState["__CompanyId__"].ToString() : ddlCompanyList.SelectedValue.ToString();
+                string monthName = ViewState["__editMonthName__"].ToString();
+                string editCompanyId = ViewState["__editCompanyId__"].ToString();
+                string sourceMonthId = ViewState["__hid__"].ToString();
+                bool isCalculated = ViewState["__IsCalculated__"].ToString().Equals("Yes");
+                List<string> empTypes = getSelectedEmpTypes();
+                List<string> oldGroup = fromEmpTypeJson(ViewState["__editGroup__"].ToString());
 
-                string[] getColumns = { "FromDate", "ToDate", "TotalDays", "TotalWeekend", "TotalHoliday", "TotalWorkingDays", "ExpectedPaymentDate", "MonthStatus", "CompanyId","UserId", "EmptypeId" };
-                string[] getValues = { fd[2]+"-"+fd[1]+"-"+fd[0],
-                                         td[2]+"-"+td[1]+"-"+td[0], txtTotalNOofDay.Text.Trim(),
-                                         txtTotalWeekend.Text.Trim(), txtTotalHoliday.Text.Trim(), txtTotalWorkingDays.Text.Trim(),
-                                         epd[2]+"-"+epd[1]+"-"+epd[0], isActive.ToString(),
-                                         CompanyId,ViewState["__getUserId__"].ToString(), ddlEmpType.SelectedValue };
-
-                if (SQLOperation.forUpdateValue("tblMonthSetup", getColumns, getValues, "MonthId", ViewState["__hid__"].ToString(), sqlDB.connection) == true)
+                // rows of the edited group only (types that were saved together with the edited row)
+                DataTable dtGroup = new DataTable();
+                sqlDB.fillDataTable("select MonthID, ISNULL(EmptypeId,0) as EmptypeId from tblMonthSetup where MonthName='" + monthName + "' And CompanyId='" + editCompanyId + "'", dtGroup);
+                Dictionary<string, string> existing = new Dictionary<string, string>();
+                List<string> otherGroupTypes = new List<string>();
+                foreach (DataRow r in dtGroup.Rows)
                 {
-                    // without recalculation the weekend grid is empty, so keep existing weekend info
-                    if (ViewState["__IsCalculated__"].ToString().Equals("Yes"))
-                        saveAttendance_WeekendInfo();
-                    lblMessage.InnerText = "success->Successfully month setup updated";
-                    LoadGrid(); Clear();
+                    string t = r["EmptypeId"].ToString();
+                    if (oldGroup.Contains(t)) existing[t] = r["MonthID"].ToString();
+                    else otherGroupTypes.Add(t);
                 }
+
+                // a newly checked type may already have this month in another setup
+                List<string> conflict = empTypes.Where(t => !existing.ContainsKey(t) && otherGroupTypes.Contains(t)).Select(getEmpTypeName).ToList();
+                if (conflict.Any())
+                {
+                    lblMessage.InnerText = "error->" + monthName + " month already setuped for: " + string.Join(", ", conflict);
+                    return;
+                }
+
+                string groupJson = toEmpTypeJson(empTypes);
+                string[] updColumns = { "FromDate", "ToDate", "TotalDays", "TotalWeekend", "TotalHoliday", "TotalWorkingDays", "ExpectedPaymentDate", "MonthStatus", "CompanyId","UserId", "EmptypeId", "EmpTypeGroup" };
+                string[] insColumns = { "MonthName", "FromDate", "ToDate", "TotalDays", "TotalWeekend", "TotalHoliday", "TotalWorkingDays", "ExpectedPaymentDate", "MonthStatus", "CompanyId", "UserId", "EmptypeId", "EmpTypeGroup" };
+
+                foreach (string empTypeId in empTypes)
+                {
+                    string[] values = { fd[2]+"-"+fd[1]+"-"+fd[0],
+                                        td[2]+"-"+td[1]+"-"+td[0], txtTotalNOofDay.Text.Trim(),
+                                        txtTotalWeekend.Text.Trim(), txtTotalHoliday.Text.Trim(), txtTotalWorkingDays.Text.Trim(),
+                                        epd[2]+"-"+epd[1]+"-"+epd[0], isActive.ToString(),
+                                        CompanyId,ViewState["__getUserId__"].ToString(), empTypeId, groupJson };
+
+                    if (existing.ContainsKey(empTypeId))
+                    {
+                        string monthId = existing[empTypeId];
+                        if (SQLOperation.forUpdateValue("tblMonthSetup", updColumns, values, "MonthId", monthId, sqlDB.connection) == true)
+                        {
+                            // without recalculation the weekend grid is empty, so keep existing weekend info
+                            if (isCalculated) saveAttendance_WeekendInfo(monthId, CompanyId);
+                        }
+                    }
+                    else
+                    {
+                        // newly checked employee type -> new row
+                        string[] insValues = new[] { monthName }.Concat(values).ToArray();
+                        if (SQLOperation.forSaveValue("tblMonthSetup", insColumns, insValues, sqlDB.connection) == true)
+                        {
+                            string newMonthId = getMonthId(monthName, CompanyId, empTypeId);
+                            if (isCalculated) saveAttendance_WeekendInfo(newMonthId, CompanyId);
+                            else copyWeekendInfo(sourceMonthId, newMonthId);
+                        }
+                    }
+                }
+
+                // unchecked employee types -> remove their row and weekend info
+                foreach (var kv in existing.Where(k => !empTypes.Contains(k.Key)))
+                {
+                    SQLOperation.forDeleteRecordByIdentifier("Attendance_WeekendInfo", "MonthID", kv.Value, sqlDB.connection);
+                    new SqlCommand("delete from tblMonthSetup where MonthID=" + int.Parse(kv.Value), sqlDB.connection).ExecuteNonQuery();
+                }
+
+                lblMessage.InnerText = "success->Successfully month setup updated";
+                LoadGrid(); Clear();
             }
             catch (Exception ex)
             {
-               // MessageBox.Show(ex.Message);
+                lblMessage.InnerText = "error->" + ex.Message;
             }
         }
 
-        private void saveAttendance_WeekendInfo()
+        private void copyWeekendInfo(string fromMonthId, string toMonthId)
         {
-            DataTable dt;
-            string CompanyId = (ddlCompanyList.SelectedValue.ToString().Equals("0000")) ? ViewState["__CompanyId__"].ToString() : ddlCompanyList.SelectedValue.ToString();
-            sqlDB.fillDataTable("select MonthId from tblMonthSetup where MonthName='" + txtMonthName.Text.Trim() + "' And CompanyId='" + CompanyId + "' And EmptypeId='" + ddlEmpType.SelectedValue + "'", dt = new DataTable());
+            if (fromMonthId == "" || toMonthId == "") return;
+            string sql = "insert into Attendance_WeekendInfo (Weekend, WeekendDate, Reason, CompanyId, MonthId) " +
+                         "select Weekend, WeekendDate, Reason, CompanyId, " + int.Parse(toMonthId) + " from Attendance_WeekendInfo where MonthId=" + int.Parse(fromMonthId);
+            new SqlCommand(sql, sqlDB.connection).ExecuteNonQuery();
+        }
+
+        private void saveAttendance_WeekendInfo(string monthId, string CompanyId)
+        {
+            if (monthId == "") return;
             try
             {
-                SQLOperation.forDeleteRecordByIdentifier("Attendance_WeekendInfo", "MonthID", dt.Rows[0]["MonthId"].ToString(), sqlDB.connection);
+                SQLOperation.forDeleteRecordByIdentifier("Attendance_WeekendInfo", "MonthID", monthId, sqlDB.connection);
             }
             catch { }
 
@@ -182,7 +305,7 @@ namespace SigmaERP.attendance
                         string[] getColumns = { "Weekend", "WeekendDate", "Reason", "CompanyId", "MonthId" };
                         string[] getValues = {gvWeekendDate.Rows[b].Cells[1].Text.Trim().ToString(),
                                               wd[2]+"-"+wd[1]+"-"+wd[0],"Weekly Holiday",
-                                              CompanyId,dt.Rows[0]["MonthId"].ToString()};
+                                              CompanyId,monthId};
 
                         SQLOperation.forSaveValue("Attendance_WeekendInfo", getColumns, getValues, sqlDB.connection);
                         
@@ -224,7 +347,7 @@ namespace SigmaERP.attendance
                     btnSave.CssClass = "Mbutton";
                 }
                 ddlMonthStatus.SelectedIndex = -1;
-                ddlEmpType.SelectedValue = "0";
+                cblEmpType.ClearSelection();
                 btnSave.Text = "Save";
                 ViewState["__IsCalculated__"] = "No";
                 //ddlCompanyList.SelectedIndex = 0;
@@ -266,7 +389,7 @@ namespace SigmaERP.attendance
             {
                 string strSQL = @"select MonthID, MonthName, FromDate, ToDate, TotalDays, TotalWeekend, 
                                 TotalHoliday, TotalWorkingDays, ExpectedPaymentDate, 
-                                MonthStatus,CompanyId,EmptypeId from dbo.tblMonthSetup where MonthID='" + hid + "'";
+                                MonthStatus,CompanyId,EmptypeId,EmpTypeGroup from dbo.tblMonthSetup where MonthID='" + hid + "'";
                 DataTable DTLocal = new DataTable();
                // ConManager.DBConnection("local");
                // ConManager.OpenDataTableThroughAdapter(strSQL, out DTLocal, true);
@@ -296,8 +419,33 @@ namespace SigmaERP.attendance
                     btnSave.CssClass = "Mbutton";
                 }
                 ddlCompanyList.SelectedValue = DTLocal.Rows[0]["CompanyId"].ToString();
-                string empTypeId = DTLocal.Rows[0]["EmptypeId"].ToString();
-                ddlEmpType.SelectedValue = ddlEmpType.Items.FindByValue(empTypeId) != null ? empTypeId : "0";
+                // check only the employee types saved together with this row (EmpTypeGroup JSON);
+                // old rows without a group show just their own type
+                ViewState["__editMonthName__"] = DTLocal.Rows[0]["MonthName"].ToString();
+                ViewState["__editCompanyId__"] = DTLocal.Rows[0]["CompanyId"].ToString();
+                string ownType = DTLocal.Rows[0]["EmptypeId"].ToString() == "" ? "0" : DTLocal.Rows[0]["EmptypeId"].ToString();
+                string groupJsonDb = DTLocal.Rows[0]["EmpTypeGroup"].ToString();
+                List<string> group = new List<string> { ownType };
+                if (groupJsonDb != "")
+                {
+                    // rows that still exist in the same group (a row may have been deleted from the grid)
+                    DataTable dtGroup = new DataTable();
+                    sqlDB.fillDataTable("select ISNULL(EmptypeId,0) as EmptypeId from tblMonthSetup where MonthName='" + ViewState["__editMonthName__"] + "' And CompanyId='" + ViewState["__editCompanyId__"] + "' And EmpTypeGroup='" + groupJsonDb.Replace("'", "''") + "'", dtGroup);
+                    List<string> jsonTypes = fromEmpTypeJson(groupJsonDb);
+                    foreach (DataRow r in dtGroup.Rows)
+                    {
+                        string t = r["EmptypeId"].ToString();
+                        if (jsonTypes.Contains(t) && !group.Contains(t)) group.Add(t);
+                    }
+                }
+                ViewState["__editGroup__"] = toEmpTypeJson(group);
+
+                cblEmpType.ClearSelection();
+                foreach (string t in group)
+                {
+                    ListItem li = cblEmpType.Items.FindByValue(t);
+                    if (li != null) li.Selected = true;
+                }
 
                 //Convert.ToDateTime(DTLocal.Rows[0]["HDate"]).ToString("dd-MMM-yyyy");
             }

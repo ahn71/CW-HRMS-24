@@ -46,8 +46,9 @@
             text-align: center;
         }
 
-            #ContentPlaceHolder1_MainContent_gvForApprovedList th:nth-child(3),
-            #ContentPlaceHolder1_MainContent_gvForApprovedList td:nth-child(3) {
+            /* Name column (4th: SL, Card No, Reg. No, Name) */
+            #ContentPlaceHolder1_MainContent_gvForApprovedList th:nth-child(4),
+            #ContentPlaceHolder1_MainContent_gvForApprovedList td:nth-child(4) {
                 text-align: left;
                 padding-left: 6px;
             }
@@ -365,6 +366,8 @@
                             <asp:AsyncPostBackTrigger ControlID="btnClear" />
                             <asp:AsyncPostBackTrigger ControlID="btnSearchAny" />
                             <asp:PostBackTrigger ControlID="btnPreviewUpload" />
+                            <%-- File download needs a full postback (not an async one). --%>
+                            <asp:PostBackTrigger ControlID="btnExportExcel" />
                         </Triggers>
                         <ContentTemplate>
                             <div class="emp-list-head">
@@ -377,6 +380,7 @@
                                     <asp:Label ID="lblUploadFileName" runat="server" ClientIDMode="Static" CssClass="import-file-name"></asp:Label>
                                     <asp:Button runat="server" ID="btnClear" CssClass="css_btn Ptbut" Text="Clear" Width="75px" Height="34px" OnClientClick="clearSearchAny(false);" OnClick="btnClear_Click"   />                       
                                     <asp:Button  runat="server" ID="btnRefresh" CssClass="css_btn Ptbut" Text="Refresh" Width="75px" Height="34px" OnClientClick="clearSearchAny(false);" OnClick="btnRefresh_Click"     />
+                                    <asp:Button runat="server" ID="btnExportExcel" CssClass="css_btn Ptbut" Text="Export Excel" Width="100px" Height="34px" ToolTip="Export the current list (all pages) to Excel" OnClick="btnExportExcel_Click" />
                                 </div>
                             </div>
                    <div class="emp-filter">
@@ -458,7 +462,8 @@
                                 </ItemTemplate>
                                 <ItemStyle HorizontalAlign="Center" />
                             </asp:TemplateField>                         
-                           <asp:BoundField DataField="EmpCardNo" HeaderText="Card No (Reg.)" ItemStyle-HorizontalAlign="Center" />
+                           <asp:BoundField DataField="EmpCardNo" HeaderText="Card No" ItemStyle-HorizontalAlign="Center" />
+                           <asp:BoundField DataField="EmpProximityNo" HeaderText="Reg. No" ItemStyle-HorizontalAlign="Center" />
                                  <asp:BoundField DataField="EmpName" HeaderText="Name" />
                                  <asp:BoundField DataField="EmpJoiningDate" HeaderText="Join Date" ItemStyle-HorizontalAlign="Center" />
                               <asp:BoundField DataField="UnitName" HeaderText="Unit" ItemStyle-HorizontalAlign="Center" />

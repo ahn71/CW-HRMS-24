@@ -1,219 +1,83 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/payroll_nested.master" AutoEventWireup="true" CodeBehind="bonus_setupc.aspx.cs" Inherits="SigmaERP.payroll.bonus_setupc" %>
-<%@ Register assembly="AjaxControlToolkit" namespace="AjaxControlToolkit" tagprefix="asp" %>
+﻿<%@ Page Title="Bonus Setup" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="bonus_setupc.aspx.cs" Inherits="SigmaERP.payroll.bonus_setupc" %>
+<%@ Register Src="~/payroll/BonusNav.ascx" TagPrefix="bonus" TagName="Nav" %>
+<%@ Register Assembly="AjaxControlToolkit" Namespace="AjaxControlToolkit" TagPrefix="asp" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <script src="../scripts/jquery-1.8.2.js"></script>
-        <script type="text/javascript">
-
-            var oldgridcolor;
-            function SetMouseOver(element) {
-                oldgridcolor = element.style.backgroundColor;
-                element.style.backgroundColor = '#ffeb95';
-                element.style.cursor = 'pointer';
-                // element.style.textDecoration = 'underline';
-            }
-            function SetMouseOut(element) {
-                element.style.backgroundColor = oldgridcolor;
-                // element.style.textDecoration = 'none';
-
-            }
-
-     </script>
-    <style>
-        #ContentPlaceHolder1_ContentPlaceHolder1_divBonusList th {
-            text-align:center;
-        }
-         #ContentPlaceHolder1_ContentPlaceHolder1_divBonusList th:first-child,td:first-child {
-            text-align:left;
-            padding-left:3px;
-        }
-    </style>
+    <link href="/style/vat-tax.css" rel="stylesheet" />
+    <link href="/style/bonus.css" rel="stylesheet" />
+    <script src="/scripts/bonus.js"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
-     <div class="row">
-            <div class="col-md-12">
-                <div class="ds_nagevation_bar">
-                   
-                           <ul>
-                               <li><a href="/default.aspx">Dasboard</a></li>
-                               <li> <a class="seperator" href="#">/</a></li>
-                               <li> <a href="/payroll_default.aspx">Payroll</a></li>
-                               <li> <a class="seperator" href="#">/</a></li>
-                               <li> <a href="/payroll/bonus_index.aspx" >Bouns</a></li>
-                               <li> <a class="seperator" href="#">/</a></li>
-                               <li> <a href="#" class="ds_negevation_inactive Pactive">Bouns Setup</a></li>
-                           </ul>               
-                    
+    <asp:ScriptManager ID="ScriptManager1" runat="server"></asp:ScriptManager>
+    <div class="asset-page tax-page bonus-page">
+        <bonus:Nav runat="server" Title="Bonus Setup" Icon="fa-money-check-alt" Active="bonus/bonus-setup" Subtitle="Bonus name, religion and dates" />
+        <asp:UpdatePanel ID="uplMessage" runat="server">
+            <ContentTemplate><p class="tax-msg" id="lblMessage" clientidmode="Static" runat="server"></p></ContentTemplate>
+        </asp:UpdatePanel>
+        <asp:HiddenField ID="hfSaveStatus" runat="server" ClientIDMode="Static" Value="Save" />
+        <asp:HiddenField ID="hfBId" runat="server" ClientIDMode="Static" Value="0" />
+        <asp:HiddenField ID="hfUpdateAction" runat="server" ClientIDMode="Static" Value="False" />
+        <asp:HiddenField ID="hfWriteAction" runat="server" ClientIDMode="Static" Value="False" />
+        <asp:UpdatePanel ID="up1" runat="server" UpdateMode="Conditional">
+            <Triggers>
+                <asp:AsyncPostBackTrigger ControlID="btnSave" />
+                <asp:AsyncPostBackTrigger ControlID="ddlCompanyName" />
+                <asp:AsyncPostBackTrigger ControlID="rblGenerateByReligion" />
+            </Triggers>
+            <ContentTemplate>
+                <div class="asset-card">
+                    <div class="asset-card__header"><h5><i class="fas fa-pen"></i> Bonus details</h5></div>
+                    <div class="asset-card__body">
+                        <div class="tax-grid">
+                            <div class="tax-field"><label class="form-label">Company <span class="required-star">*</span></label><asp:DropDownList runat="server" ID="ddlCompanyName" CssClass="form-control" OnSelectedIndexChanged="ddlCompanyName_SelectedIndexChanged" AutoPostBack="True"></asp:DropDownList></div>
+                            <div class="tax-field"><label class="form-label">Bonus name <span class="required-star">*</span></label><asp:TextBox ID="txtBonusName" runat="server" ClientIDMode="Static" CssClass="form-control" autocomplete="off"></asp:TextBox></div>
+                        </div>
+                        <div class="tax-field"><label class="form-label">Generate by religion <span class="required-star">*</span></label><asp:RadioButtonList ID="rblGenerateByReligion" runat="server" CssClass="tax-radio" RepeatDirection="Horizontal" AutoPostBack="True" OnSelectedIndexChanged="rblGenerateByReligion_SelectedIndexChanged" RepeatColumns="1" RepeatLayout="Flow"></asp:RadioButtonList></div>
+                        <div class="tax-grid">
+                            <div class="tax-field"><label class="form-label">Payment date <span class="required-star">*</span></label><asp:TextBox ID="txtPaymentDate" runat="server" ClientIDMode="Static" CssClass="form-control" placeholder="dd-MM-yyyy" autocomplete="off"></asp:TextBox><asp:CalendarExtender ID="txtPaymentDate_CalendarExtender" runat="server" TargetControlID="txtPaymentDate" Format="dd-MM-yyyy"></asp:CalendarExtender></div>
+                            <div class="tax-field"><label class="form-label">Config date <span class="required-star">*</span></label><asp:TextBox ID="txtConfigDate" runat="server" ClientIDMode="Static" CssClass="form-control" placeholder="dd-MM-yyyy" autocomplete="off"></asp:TextBox><asp:CalendarExtender ID="txtConfigDate_CalendarExtender" runat="server" TargetControlID="txtConfigDate" Format="dd-MM-yyyy"></asp:CalendarExtender></div>
+                            <div class="tax-field"><label class="form-label">Calculation date <span class="required-star">*</span></label><asp:TextBox ID="txtCalculationDate" runat="server" ClientIDMode="Static" CssClass="form-control" placeholder="dd-MM-yyyy" autocomplete="off"></asp:TextBox><asp:CalendarExtender ID="txtCalculationDate_CalendarExtender" runat="server" TargetControlID="txtCalculationDate" Format="dd-MM-yyyy"></asp:CalendarExtender></div>
+                        </div>
+                        <div class="tax-field"><label class="form-label">Status <span class="required-star">*</span></label><asp:RadioButtonList ID="rblStatus" runat="server" CssClass="tax-radio" RepeatDirection="Horizontal" ClientIDMode="Static">
+                                <asp:ListItem Selected="True" Value="1">Active</asp:ListItem>
+                                <asp:ListItem Value="0">Inactive</asp:ListItem>
+                            </asp:RadioButtonList></div>
+                        <div class="tax-btns">
+                            <asp:Button ID="btnSave" runat="server" Text="Save" CssClass="tax-btn" OnClientClick="return InputValidationBasket();" OnClick="btnSave_Click" ClientIDMode="Static" />
+                            <asp:Button ID="btnClear" runat="server" Text="Clear" CssClass="tax-btn" OnClick="btnClear_Click" />
+                            <asp:Button ID="Button3" runat="server" Text="Close" PostBackUrl="~/payroll_default.aspx" CssClass="tax-btn" />
+                        </div>
+                    </div>
                 </div>
-             </div>
-        </div>
-     <asp:ScriptManager ID="ScriptManager1" runat="server"></asp:ScriptManager>
-    <asp:UpdatePanel ID="uplMessage" runat="server">
-    <ContentTemplate><p class="message"  id="lblMessage" clientidmode="Static" runat="server"></p></ContentTemplate>
-</asp:UpdatePanel>
-
-
-    <asp:HiddenField ID="hfSaveStatus" runat="server" ClientIDMode="Static" Value="Save" />
-    <asp:HiddenField ID="hfBId" runat="server" ClientIDMode="Static" Value="0" />
-    <asp:HiddenField ID="hfUpdateAction" runat="server" ClientIDMode="Static" Value="False" />
-    <asp:HiddenField ID="hfWriteAction" runat="server" ClientIDMode="Static" Value="False" />
-
-    <div class="main_box Mbox">
-    	<div class="main_box_header PBoxheader">
-            <h2>Bonus Setup</h2>
-        </div>
-    	<div class="main_box_body Pbody">
-        	<div class="main_box_content">
-
-                <asp:UpdatePanel ID="up1" runat="server" UpdateMode="Conditional">
-                    <Triggers>
-                        <asp:AsyncPostBackTrigger ControlID="btnSave" />
-                     <asp:AsyncPostBackTrigger ControlID="ddlCompanyName" />
-                        <asp:AsyncPostBackTrigger ControlID="rblGenerateByReligion" />
-                    </Triggers>
-                    <ContentTemplate>
-
-                        
-
-                        <div class="input_division_info">
-                    <table class="employee_table">
-                        <tr>
-                            <td>
-                                Company Name<span class="requerd1">*</span>
-                            </td>
-                            <td>:</td>
-                            <td>
-                                <asp:DropDownList runat="server" ID="ddlCompanyName" CssClass="form-control select_width" OnSelectedIndexChanged="ddlCompanyName_SelectedIndexChanged" AutoPostBack="True" ></asp:DropDownList>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                Bonus Name<span class="requerd1">*</span>
-                            </td>
-                            <td>
-                                :
-                            </td>
-                            <td>
-                                <asp:TextBox ID="txtBonusName" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width" autocomplete="off"></asp:TextBox>
-                            </td>
-                        </tr>
-                        <tr>
-                        <td style="vertical-align:top">
-                            Bonus Generate By Religion <span class="requerd1">*</span>
-                        </td>
-                            <td style="vertical-align:top">:</td>
-                        <td>
-                            <asp:RadioButtonList ID="rblGenerateByReligion" runat="server" RepeatDirection="Horizontal" AutoPostBack="True" OnSelectedIndexChanged="rblGenerateByReligion_SelectedIndexChanged" RepeatColumns="1" RepeatLayout="Flow" ></asp:RadioButtonList>
-                        </td>
-                    </tr>
-                        <tr>
-                            <td>
-                                Payment Date<span class="requerd1">*</span>
-                            </td>
-                            <td>
-                                :
-                            </td>
-                            <td>
-                                <asp:TextBox ID="txtPaymentDate" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width" autocomplete="off"></asp:TextBox>
-                                <asp:CalendarExtender ID="txtPaymentDate_CalendarExtender" Format="dd-MM-yyyy" runat="server" TargetControlID="txtPaymentDate">
-                                </asp:CalendarExtender>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                Status<span class="requerd1">*</span>
-                            </td>
-                            <td>
-                                :
-                            </td>
-                            <td>
-                                <asp:RadioButtonList ID="rblStatus" runat="server" RepeatDirection="Horizontal" ClientIDMode="Static">
-                                    <asp:ListItem Selected="True" Value="1">Active</asp:ListItem>
-                                    <asp:ListItem Value="0">Inactive</asp:ListItem>
-                                </asp:RadioButtonList>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                Config Date<span class="requerd1">*</span>
-                            </td>
-                            <td>
-                                :
-                            </td>
-                            <td>
-
-                                <asp:TextBox ID="txtConfigDate" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width" autocomplete="off"></asp:TextBox>
-                                <asp:CalendarExtender ID="txtConfigDate_CalendarExtender" runat="server" TargetControlID="txtConfigDate" Format="dd-MM-yyyy">
-                                </asp:CalendarExtender>
-                            </td>
-                            
-                        </tr>
-                        <tr>
-                            <td>Calulation Date<span class="requerd1">*</span></td>
-                            <td>:</td>
-                            <td>
-
-                                <asp:TextBox ID="txtCalculationDate" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width" autocomplete="off"></asp:TextBox>
-                                
-                                <asp:CalendarExtender ID="txtCalculationDate_CalendarExtender" runat="server" TargetControlID="txtCalculationDate" Format="dd-MM-yyyy">
-                                </asp:CalendarExtender>
-                                
-                            </td>
-                        </tr>
-                        
-                    </table>
+                <div runat="server" id="divBonusList" class="asset-card">
+                    <div class="asset-card__header"><h5><i class="fas fa-list"></i> Bonus list</h5></div>
+                    <div class="asset-card__body">
+                        <div class="tax-table-wrap">
+                            <asp:GridView ID="gvBonusSetupList" runat="server" CssClass="tax-table" GridLines="None" DataKeyNames="BId,CompanyId,Status,RId" AutoGenerateColumns="false" AllowPaging="true" OnRowCommand="gvBonusSetupList_RowCommand" OnRowDeleting="gvBonusSetupList_RowDeleting" OnRowDataBound="gvBonusSetupList_RowDataBound">
+                                <PagerStyle CssClass="bonus-pager" />
+                                <EmptyDataTemplate><div class="tax-empty">No bonus is set up for this company.</div></EmptyDataTemplate>
+                                <Columns>
+                                    <asp:BoundField DataField="BonusName" HeaderText="Bonus name" />
+                                    <asp:BoundField DataField="Religion" HeaderText="Religion" />
+                                    <asp:BoundField DataField="PaymentDate" HeaderText="Payment date" />
+                                    <asp:BoundField DataField="ConfigDate" HeaderText="Config date" />
+                                    <asp:BoundField DataField="CalculationDate" HeaderText="Calculation date" />
+                                    <asp:TemplateField HeaderText="Active"><ItemTemplate>
+                                        <asp:CheckBox ID="chkStatus" runat="server" Checked='<%#bool.Parse(Eval("Status").ToString())%>' />
+                                    </ItemTemplate></asp:TemplateField>
+                                    <asp:TemplateField HeaderText="Edit"><ItemTemplate>
+                                        <asp:Button runat="server" ID="btnAlter" CssClass="tax-link" Text="Edit" CommandName="Alter" CommandArgument='<%#((GridViewRow)Container).RowIndex %>' />
+                                    </ItemTemplate></asp:TemplateField>
+                                    <asp:TemplateField HeaderText="Delete"><ItemTemplate>
+                                        <asp:Button runat="server" ID="btnDelete" CssClass="tax-link tax-link-danger" Text="Delete" CommandName="Delete" CommandArgument='<%#((GridViewRow)Container).RowIndex %>' OnClientClick="return confirm('Do you want to delete ?')" />
+                                    </ItemTemplate></asp:TemplateField>
+                                </Columns>
+                            </asp:GridView>
+                        </div>
+                    </div>
                 </div>
-
-                <div class="button_area Rbutton_area">
-                   <asp:Button ID="btnSave" runat="server" Text="Save" CssClass="Pbutton" OnClientClick="return InputValidationBasket();" OnClick="btnSave_Click" ClientIDMode="Static" />
-                   <asp:Button ID="btnClear" runat="server" Text="Clear" CssClass="Pbutton" OnClick="btnClear_Click" />
-                   <asp:Button ID="Button3" runat="server" Text="Close" PostBackUrl="~/payroll_default.aspx" CssClass="Pbutton" />           
-                </div>
- 
-                    <br />
-                        <div runat="server" id="divBonusList" class="show_division_info">
-                  <asp:GridView ID="gvBonusSetupList" runat="server" DataKeyNames="BId,CompanyId,Status,RId" Width="100%" HeaderStyle-BackColor="#FFA500" HeaderStyle-Height="28px" HeaderStyle-ForeColor="White" AutoGenerateColumns="false" AllowPaging="true" OnRowCommand="gvBonusSetupList_RowCommand" OnRowDeleting="gvBonusSetupList_RowDeleting" OnRowDataBound="gvBonusSetupList_RowDataBound"  >
-                      <Columns>
-                          <asp:BoundField DataField="BonusName" HeaderText="Bonus Name"  HeaderStyle-HorizontalAlign="Left"/>
-                          <asp:BoundField DataField="Religion" HeaderText="Religion"  HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center" />
-                          <asp:BoundField DataField="PaymentDate" HeaderText="Payment Date" ItemStyle-HorizontalAlign="Center" />
-                          <asp:BoundField DataField ="ConfigDate" HeaderText="Config Date" ItemStyle-HorizontalAlign="Center" />
-                          <asp:BoundField DataField="CalculationDate" HeaderText="CalculationDate" ItemStyle-HorizontalAlign="Center" />
-
-                          <asp:TemplateField HeaderText="Status">
-                              <ItemTemplate>
-                                  <asp:CheckBox ID="chkStatus" runat="server" Checked='<%#bool.Parse(Eval("Status").ToString())%>' />
-                              </ItemTemplate>
-                              <ItemStyle HorizontalAlign="Center" />
-                          </asp:TemplateField>
-                              
-                          <asp:TemplateField HeaderText="Edit">
-                              <ItemTemplate>
-                                  <asp:Button runat="server" ID="btnAlter" Text="Edit" Width="60px" CommandName="Alter" CommandArgument='<%#((GridViewRow)Container).RowIndex %>' ForeColor="Green" Font-Bold="true" />
-                              </ItemTemplate>
-                               <ItemStyle HorizontalAlign="Center" />
-                          </asp:TemplateField>
-
-                          <asp:TemplateField HeaderText="Delete">
-                              <ItemTemplate>
-                                  <asp:Button runat="server" ID="btnDelete" Text="Delete" Width="60px" CommandName="Delete" CommandArgument='<%#((GridViewRow)Container).RowIndex %>' ForeColor="Red" Font-Bold="true" OnClientClick="return confirm('Do you want to delete ?')" />
-                              </ItemTemplate>
-                              <ItemStyle HorizontalAlign="Center" />
-                          </asp:TemplateField>
-
-                      </Columns>
-                  </asp:GridView>
-                            </div>
-                </ContentTemplate>
-            </asp:UpdatePanel> 
-
-            </div>
-
-          
-        </div>
+            </ContentTemplate>
+        </asp:UpdatePanel>
     </div>
-
-    <script src="../scripts/jquery-2.0.0.min.js"></script>
-
     <script type="text/javascript">
         $(function () {
             $("#btnDelete").removeClass("css_btn");
@@ -222,11 +86,11 @@
         function InputValidationBasket() {
             try {
                 if ($('#txtBonusName').val().trim().length == 0) {
-                    showMessage('Please type bunus name', 'error');
+                    showMessage('Please type bonus name', 'error');
                     $('#txtBonusName').focus(); return false;
                 }
                 if ($('#txtPaymentDate').val().trim().length == 0) {
-                    showMessage('Please select patment date', 'error');
+                    showMessage('Please select payment date', 'error');
                     $('#txtPaymentDate').focus(); return false;
                 }
 

@@ -31,22 +31,138 @@ namespace SigmaERP.hrms.payroll
             if (dt == null || dt.Rows.Count == 0)
                 return;
 
-            DataTable reportDt;
+            // same layout as the screen (BindData)
+            DataTable reportDt = BuildReportTable(dt);
+            ExportGridToExcel(CurrentGrid(), reportDt);
+        }
 
-            if (ViewState["__employeeType__"].ToString() == "3")
+        // grid shown on screen for the employee type (same choice as BindData)
+        private GridView CurrentGrid()
+        {
+            string employeeType = Convert.ToString(ViewState["__employeeType__"]);
+            if (employeeType == "3")
+                return gvAgentSalaryList;
+            if (employeeType == "5" || employeeType == "6")
             {
-                reportDt = AgentFillSalaryReportTable(dt);
+                gvPermamentSalarySheet.Columns[19].Visible = employeeType != "6"; // hidden for Management
+                return gvPermamentSalarySheet;
             }
-            else if (ViewState["__employeeType__"].ToString() == "2")
+            return gvBackendSalaryList;
+        }
+
+        // Excel = exactly the visible columns of the grid: same order, same header text, same format
+        private void ExportGridToExcel(GridView grid, DataTable dt)
+        {
+            var fields = new List<BoundField>();
+            foreach (DataControlField field in grid.Columns)
             {
-                reportDt = FillPermamentSalaryReportTable(dt);
-            }
-            else
-            {
-                reportDt = FillBackendSalaryReportTable(dt);
+                BoundField bf = field as BoundField;
+                if (bf != null && bf.Visible && dt.Columns.Contains(bf.DataField))
+                    fields.Add(bf);
             }
 
-            ExportDataTableToExcel(reportDt);
+            const string headStyle = "background-color:#D9EAF7;font-weight:bold;";
+            const string totalStyle = "font-weight:bold;background-color:#FFF2CC;";
+            StringBuilder sb = new StringBuilder();
+            sb.Append("<table border='1'><tr>");
+            sb.Append("<th style='" + headStyle + "'>SL</th>");
+            foreach (BoundField bf in fields)
+                sb.Append("<th style='" + headStyle + "'>" + HttpUtility.HtmlEncode(bf.HeaderText.Trim()) + "</th>");
+            sb.Append("</tr>");
+
+            int sl = 1;
+            foreach (DataRow row in dt.Rows)
+            {
+                sb.Append("<tr><td>" + sl++ + "</td>");
+                foreach (BoundField bf in fields)
+                {
+                    object value = row[bf.DataField];
+                    string text = "";
+                    if (value != null && value != DBNull.Value)
+                        text = string.IsNullOrEmpty(bf.DataFormatString) ? value.ToString() : string.Format(bf.DataFormatString, value);
+                    sb.Append("<td>" + HttpUtility.HtmlEncode(text) + "</td>");
+                }
+                sb.Append("</tr>");
+            }
+
+            // total row: numeric columns are summed, first text column gets TOTAL
+            sb.Append("<tr><td style='" + totalStyle + "'></td>");
+            bool totalLabelDone = false;
+            foreach (BoundField bf in fields)
+            {
+                DataColumn column = dt.Columns[bf.DataField];
+                string text = "";
+                if (IsNumericType(column.DataType))
+                {
+                    decimal total = 0;
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        decimal value;
+                        if (row[column] != DBNull.Value && decimal.TryParse(row[column].ToString(), out value))
+                            total += value;
+                    }
+                    text = string.IsNullOrEmpty(bf.DataFormatString) ? total.ToString("0.##") : string.Format(bf.DataFormatString, total);
+                }
+                else if (!totalLabelDone)
+                {
+                    text = "TOTAL";
+                    totalLabelDone = true;
+                }
+                sb.Append("<td style='" + totalStyle + "'>" + HttpUtility.HtmlEncode(text) + "</td>");
+            }
+            sb.Append("</tr></table>");
+
+            Response.Clear();
+            Response.Buffer = true;
+            Response.ClearContent();
+            Response.ClearHeaders();
+            Response.AddHeader("Content-Disposition", "attachment;filename=SalarySheet_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".xls");
+            Response.ContentType = "application/vnd.ms-excel";
+            Response.ContentEncoding = System.Text.Encoding.UTF8;
+            Response.Write(sb.ToString());
+            Response.Flush();
+            Response.End();
+        }
+
+        // 3 = Contractual (agent), 5/6 = Permanent/Management, others = Backend
+        private DataTable BuildReportTable(DataTable sourceDt)
+        {
+            string employeeType = Convert.ToString(ViewState["__employeeType__"]);
+            if (employeeType == "3")
+                return AgentFillSalaryReportTable(sourceDt);
+            if (employeeType == "5" || employeeType == "6")
+                return FillPermamentSalaryReportTable(sourceDt);
+            return FillBackendSalaryReportTable(sourceDt);
+        }
+
+        // column value as decimal; 0 when the column is missing (e.g. separation sheet) or null
+        private decimal Col(DataRow dr, string column)
+        {
+            if (!dr.Table.Columns.Contains(column) || dr[column] == DBNull.Value)
+                return 0m;
+            decimal value;
+            return decimal.TryParse(dr[column].ToString(), out value) ? value : 0m;
+        }
+
+        // ID column shows the proximity number (salary sheet query selects EmpProximityNo as Sl);
+        // falls back to card no when proximity is missing
+        private string EmpIdValue(DataRow dr)
+        {
+            foreach (string column in new[] { "Sl", "EmpProximityNo" })
+            {
+                if (dr.Table.Columns.Contains(column) && dr[column] != DBNull.Value && dr[column].ToString().Trim() != "")
+                    return dr[column].ToString().Trim();
+            }
+            return dr.Table.Columns.Contains("EmpCardNo") ? dr["EmpCardNo"].ToString() : "";
+        }
+
+        // gross of the processed period: prorated for a partial period (selected To Date before
+        // month end, or joined inside the period); EmpPresentSalary is always the full monthly gross
+        private decimal PeriodGross(DataRow dr)
+        {
+            if (dr.Table.Columns.Contains("EmpNetGross") && dr["EmpNetGross"] != DBNull.Value)
+                return Col(dr, "EmpNetGross");
+            return Col(dr, "EmpPresentSalary");
         }
 
         protected void gvBackendSalaryList_PageIndexChanging(object sender, GridViewPageEventArgs e)
@@ -75,8 +191,7 @@ namespace SigmaERP.hrms.payroll
             string employeeType = Convert.ToString(ViewState["__employeeType__"]);
             if (employeeType == "3") return gvAgentSalaryList;
             if (employeeType == "5" || employeeType == "6") return gvPermamentSalarySheet;
-            if (employeeType == "4") return gvBackendSalaryList;
-            return null;
+            return gvBackendSalaryList;
         }
 
         // Re-binds the already built report table (kept in ViewState by BindData) at the requested page.
@@ -102,8 +217,9 @@ namespace SigmaERP.hrms.payroll
         private void BindData()
         {
             dt = new DataTable();
-            dt = (DataTable)Session["__SalarySheet__"];
-
+            dt = Session["__SalarySheet__"] as DataTable;
+            if (dt == null)
+                return; // session expired: open the sheet again from Salary Sheet page
 
 
             if (ViewState["__employeeType__"].ToString() == "3")   //agend
@@ -135,7 +251,7 @@ namespace SigmaERP.hrms.payroll
                 }
                 
             }
-            else if (ViewState["__employeeType__"].ToString() == "4")
+            else
             {
                 DataTable reportDt = FillBackendSalaryReportTable(dt);
                 ViewState["SalaryData"] = reportDt;
@@ -298,31 +414,33 @@ namespace SigmaERP.hrms.payroll
 
             foreach (DataRow dr in sourceDt.Rows)
             {
-                var attendance = ParseAdditional(dr["Additional"]);
+                var attendance = ParseAdditional(dr.Table.Columns.Contains("Additional") ? dr["Additional"] : null);
 
-                decimal grossSalary = Convert.ToDecimal(dr["EmpPresentSalary"]);
-                decimal daysInMonth = Convert.ToDecimal(dr["DaysInMonth"]);
+                decimal grossSalary = Col(dr, "EmpPresentSalary");   // full monthly gross, used for rates
+                decimal periodGross = PeriodGross(dr);               // gross of the processed period
+                decimal daysInMonth = Col(dr, "DaysInMonth");
 
                 decimal dailyIncome = daysInMonth == 0 ? 0 : grossSalary / daysInMonth;
-                decimal perMinIncome = dailyIncome / 480; // 8 Hour = 480 Min
+                decimal perMinIncome = dailyIncome / 540; // 8 Hour = 480 Min
 
                 decimal deductionMinute = GetAttendanceDecimal(attendance, "LateMinutes");
-                decimal deductionMinuteAmount = deductionMinute * perMinIncome;
                 decimal KPIAmount = GetAttendanceDecimal(attendance, "KPIAMount");
                 decimal mobileBillDeduction = GetAttendanceDecimal(attendance, "MobileBillDeduct");
 
-                decimal totalExtraOtCount = (((grossSalary /26m)/2)*2) * (GetAttendanceDecimal(attendance, "HolidayDutyDays") + GetAttendanceDecimal(attendance, "WeekendDutyDays"));
-                decimal totalLateDeductionPerMinit = Math.Round(perMinIncome, 2) * deductionMinute;
-                decimal absentDeduction = dailyIncome * (Convert.ToDecimal(dr["AbsentDay"]) + Convert.ToDecimal( dr["ShortLeave"]));
+                // OT (weekend/holiday duty) is paid at double rate: (gross / 26) * 2 per duty day
+                decimal otDays = GetAttendanceDecimal(attendance, "HolidayDutyDays") + GetAttendanceDecimal(attendance, "WeekendDutyDays");
+                decimal totalExtraOtCount = Math.Round((grossSalary / 26m) * 2m * otDays, 2);
+                decimal totalLateDeductionPerMinit = Math.Round(Math.Round(perMinIncome, 2) * deductionMinute, 2);
+                decimal absentDeduction = Math.Round(dailyIncome * (Col(dr, "AbsentDay") + Col(dr, "ShortLeave")), 2);
 
-                decimal finalPaySalary = grossSalary - Convert.ToDecimal(dr["AdvanceDeduction"]) + KPIAmount + totalExtraOtCount - absentDeduction - totalLateDeductionPerMinit - mobileBillDeduction;
+                decimal finalPaySalary = Math.Round(periodGross - Col(dr, "AdvanceDeduction") + KPIAmount + totalExtraOtCount - absentDeduction - totalLateDeductionPerMinit - mobileBillDeduction, 2);
 
                 dt.Rows.Add(
-                    dr["EmpCardNo"],                  // ID
+                    EmpIdValue(dr),                  // ID
                     dr["EmpName"],                   // Name
                     dr["DptName"],                   // Department
                     dr["DsgName"],                   // Designation
-                    grossSalary,                     // Gross Salary
+                    periodGross,                     // Gross Salary (of the processed period)
                     dr["AbsentDay"],// Absent Count
                     GetAttendanceDecimal(attendance, "WeekendDutyDays"),// OT Extra Duty Count
                     dr["ShortLeave"],                               // NTR / Duty Adjust //lwp
@@ -352,7 +470,7 @@ namespace SigmaERP.hrms.payroll
 
             foreach (DataRow dr in sourceDt.Rows)
             {
-                var attendance = ParseAdditional(dr["Additional"]);
+                var attendance = ParseAdditional(dr.Table.Columns.Contains("Additional") ? dr["Additional"] : null);
 
 
                 decimal totalWorkingHour = GetAttendanceDecimal(attendance, "TotalWorkingHour");
@@ -399,13 +517,13 @@ namespace SigmaERP.hrms.payroll
                 decimal otKpiAmount = otKpiHours * kpiScore;
 
                 // Total Deduction
-                decimal totalDeduction = Convert.ToDecimal(dr["AbsentDeduction"]) + lateDeductionAmount;
+                decimal totalDeduction = Col(dr, "AbsentDeduction") + lateDeductionAmount;
 
                 // Final Payable Salary
-                decimal finalPaySalary = Convert.ToDecimal(dr["AttendanceBonus"]) + workingHourSalary + extraDutyAmount
+                decimal finalPaySalary = Col(dr, "AttendanceBonus") + workingHourSalary + extraDutyAmount
                     + otExtraDutyAmount + kpiAmount + otKpiAmount - totalDeduction - returnParcelDeduction;
                 dt.Rows.Add(
-                    dr["EmpCardNo"],            // Employee ID
+                    EmpIdValue(dr),            // Employee ID
                     dr["EmpName"],              // Employee Name
                     dr["DptName"],              // Department / LOB
                     0,                          // Status
@@ -430,7 +548,7 @@ namespace SigmaERP.hrms.payroll
                     otKpiAmount,                // OT KPI Amount
                     kpiAmount,                  // KPI Amount
 
-                    Convert.ToDecimal(dr["AbsentDeduction"]),             // Total Deduction
+                    Col(dr, "AbsentDeduction"),             // Total Deduction
                     returnParcelDeduction,      // Return Parcel Deduction
 
                     finalPaySalary              // Final Payable Salary
@@ -444,13 +562,14 @@ namespace SigmaERP.hrms.payroll
         private DataTable FillPermamentSalaryReportTable(DataTable sourceDt)
         {
             DataTable dt = CreatePermamentSalaryReportTable();
+            bool isManagement = Convert.ToString(ViewState["__employeeType__"]) == "6";
 
             foreach (DataRow dr in sourceDt.Rows)
             {
-                var attendance = ParseAdditional(dr["Additional"]);
+                var attendance = ParseAdditional(dr.Table.Columns.Contains("Additional") ? dr["Additional"] : null);
 
-                decimal grossSalary = Convert.ToDecimal(dr["EmpPresentSalary"]);
-                decimal daysInMonth = Convert.ToDecimal(dr["DaysInMonth"]);
+                decimal grossSalary = Col(dr, "EmpPresentSalary");   // full monthly gross, used for rates
+                decimal periodGross = PeriodGross(dr);               // gross of the processed period
 
                 decimal dailyIncome =Math.Round (grossSalary / 30);
                 decimal perMinIncome = Math.Round(dailyIncome / 9 / 60m, 1);
@@ -466,19 +585,20 @@ namespace SigmaERP.hrms.payroll
                 decimal totalOtExtraDutyAmount =Math.Round(dailyIncome * 0.65m * 1.5m * ((GetAttendanceDecimal(attendance, "WeekendDutyDays")) + GetAttendanceDecimal(attendance, "HolidayDutyDays")),2);
 
 
-                decimal absentDeduction =Math.Round( dailyIncome * (Convert.ToDecimal(dr["AbsentDay"]) + Convert.ToDecimal(dr["ShortLeave"])),2);
+                decimal absentDeduction =Math.Round( dailyIncome * (Col(dr, "AbsentDay") + Col(dr, "ShortLeave")),2);
 
-                decimal totalDeductionMinAmount = perMinIncome * GetAttendanceDecimal(attendance, "LateMinutes");
+                // Management (6): late deduction is not applied (its column is hidden as well)
+                decimal totalDeductionMinAmount = isManagement ? 0m : perMinIncome * GetAttendanceDecimal(attendance, "LateMinutes");
 
-                decimal finalPaySalary =Math.Round( grossSalary + KPIAmount + totalOtExtraDutyAmount + extraDutyMinuteAmount - absentDeduction - totalDeductionMinAmount - returnParcelDeduction,2);
+                decimal finalPaySalary =Math.Round( periodGross + KPIAmount + totalOtExtraDutyAmount + extraDutyMinuteAmount - absentDeduction - totalDeductionMinAmount - returnParcelDeduction,2);
                 
 
                 dt.Rows.Add(
-                    dr["EmpCardNo"],                                                  // ID
+                    EmpIdValue(dr),                                                  // ID
                     dr["EmpName"],                                                    // Name
                     dr["DptName"],                                                    // Department
                     "Active",                                                         // Status
-                    grossSalary,                                                      // Gross Salary
+                    periodGross,                                                      // Gross Salary (of the processed period)
                     dr["ShortLeave"],                                                                // lwp NTR
                     dr["AbsentDay"],                                                  // Absent Count
                     GetAttendanceDecimal(attendance, "WeekendDutyDays"),                // OT Extra Duty Count
@@ -502,134 +622,6 @@ namespace SigmaERP.hrms.payroll
             return dt;
         }
 
-
-
-        private void ExportDataTableToExcel(DataTable dt)
-        {
-            Response.Clear();
-            Response.Buffer = true;
-            Response.ClearContent();
-            Response.ClearHeaders();
-
-            string fileName = "SalarySheet_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".xls";
-
-            Response.AddHeader("Content-Disposition", "attachment;filename=" + fileName);
-            Response.ContentType = "application/vnd.ms-excel";
-            Response.ContentEncoding = System.Text.Encoding.UTF8;
-
-            StringBuilder sb = new StringBuilder();
-
-            sb.Append("<table border='1'>");
-
-            // =========================
-            // HEADER
-            // =========================
-
-            sb.Append("<tr>");
-
-            // SL Header
-            sb.Append("<th style='background-color:#D9EAF7;font-weight:bold;'>SL</th>");
-
-            foreach (DataColumn column in dt.Columns)
-            {
-                sb.Append("<th style='background-color:#D9EAF7;font-weight:bold;'>");
-                sb.Append(HttpUtility.HtmlEncode(column.ColumnName));
-                sb.Append("</th>");
-            }
-
-            sb.Append("</tr>");
-
-            // =========================
-            // DATA
-            // =========================
-
-            int sl = 1;
-
-            foreach (DataRow row in dt.Rows)
-            {
-                sb.Append("<tr>");
-
-                // SL
-                sb.Append("<td>");
-                sb.Append(sl++);
-                sb.Append("</td>");
-
-                foreach (DataColumn column in dt.Columns)
-                {
-                    object value = row[column];
-
-                    sb.Append("<td>");
-
-                    if (value != DBNull.Value && value != null)
-                    {
-                        sb.Append(HttpUtility.HtmlEncode(value.ToString()));
-                    }
-
-                    sb.Append("</td>");
-                }
-
-                sb.Append("</tr>");
-            }
-
-            // =========================
-            // TOTAL ROW
-            // =========================
-
-            sb.Append("<tr>");
-
-            // SL total cell
-            sb.Append("<td style='font-weight:bold;background-color:#FFF2CC;'></td>");
-
-            foreach (DataColumn column in dt.Columns)
-            {
-                if (column.DataType == typeof(string))
-                {
-                    sb.Append("<td style='font-weight:bold;background-color:#FFF2CC;'>");
-
-                    // First string column gets TOTAL
-                    if (column.Ordinal == 0)
-                        sb.Append("TOTAL");
-
-                    sb.Append("</td>");
-                }
-                else if (IsNumericType(column.DataType))
-                {
-                    decimal total = 0;
-
-                    foreach (DataRow row in dt.Rows)
-                    {
-                        if (row[column] != DBNull.Value && row[column] != null)
-                        {
-                            decimal value;
-
-                            if (decimal.TryParse(
-                                row[column].ToString(),
-                                out value))
-                            {
-                                total += value;
-                            }
-                        }
-                    }
-
-                    sb.Append("<td style='font-weight:bold;background-color:#FFF2CC;'>");
-                    sb.Append(total.ToString("0.##"));
-                    sb.Append("</td>");
-                }
-                else
-                {
-                    sb.Append("<td style='font-weight:bold;background-color:#FFF2CC;'></td>");
-                }
-            }
-
-            sb.Append("</tr>");
-
-            sb.Append("</table>");
-
-            Response.Write(sb.ToString());
-
-            Response.Flush();
-            Response.End();
-        }
 
 
         private bool IsNumericType(Type type)

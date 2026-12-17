@@ -43,11 +43,12 @@ namespace SigmaERP.personnel
                 if (!userPagePermition.Any())
                     Response.Redirect(Routing.defualtUrl);
                 setPrivilege();
-               
+                loadEmpFilters();
+
                 loadSeparationInfo();
                // classes.Employee.LoadEmpCardNo_ForSeperation
                 classes.commonTask.loadSeparationType(ddlSeparationType);
-                btnDelete.CssClass = "";
+                btnDelete.CssClass = "sep-btn danger";
                 btnDelete.Visible= false;
                 if (!classes.commonTask.HasBranch())
                 {
@@ -136,6 +137,78 @@ namespace SigmaERP.personnel
 
         }
 
+        // ---------------- Employee search dropdowns (card / name / proximity) ----------------
+
+        private string resolveCompany(DropDownList dl)
+        {
+            return (dl.SelectedValue == "" || dl.SelectedValue == "0000") ? ViewState["__CompanyId__"].ToString() : dl.SelectedValue;
+        }
+
+        private static string sqlSafe(string value)
+        {
+            return (value ?? "").Replace("'", "''");
+        }
+
+        private int noticePayDays()
+        {
+            int days;
+            return int.TryParse(txtdeductNotice.Text.Trim(), out days) && days > 0 ? days : 0;
+        }
+
+        private static bool hasEmpFilter(DropDownList dl)
+        {
+            return dl.SelectedValue != "" && dl.SelectedValue != "0";
+        }
+
+        /// <summary>
+        /// Binds a searchable employee list. Text = "CardNo - Name [ProximityNo]", Value = EmpId.
+        /// empFilter restricts the list (e.g. "EmpId in (select EmpId from ...)").
+        /// The previously selected employee is kept when still present.
+        /// </summary>
+        private void loadEmpSearchList(DropDownList dl, string companyId, string empFilter)
+        {
+            try
+            {
+                string selected = dl.SelectedValue;
+                string condition = AccessControl.getDataAccessCondition(companyId, "0");
+                DataTable dtEmp = new DataTable();
+                sqlDB.fillDataTable("select EmpId, Convert(nvarchar(50),EmpCardNo)+' - '+EmpName" +
+                    "+case when isnull(EmpProximityNo,'')<>'' then ' ['+EmpProximityNo+']' else '' end as EmpText " +
+                    "from v_Personnel_EmpCurrentStatus where IsActive=1 and " + condition + " and " + empFilter +
+                    " order by EmpCardNo", dtEmp);
+                dl.Items.Clear();
+                dl.DataSource = dtEmp;
+                dl.DataTextField = "EmpText";
+                dl.DataValueField = "EmpId";
+                dl.DataBind();
+                dl.Items.Insert(0, new ListItem(string.Empty, "0"));
+                if (dl.Items.FindByValue(selected) != null) dl.SelectedValue = selected;
+            }
+            catch { }
+        }
+
+        private void loadEmpFilters()
+        {
+            loadEmpSearchList(ddlSearchEmp, resolveCompany(ddlSearchCompany),
+                "EmpId in (select EmpId from Personnel_EmpSeparation where IsActive=0)");
+            loadEmpSearchList(ddlEmpFilterList, resolveCompany(ddlCompanyCurrentList),
+                "EmpId in (select EmpId from Personnel_EmpSeparation where IsActive=1)");
+            loadEmpSearchList(ddlEmpFilterActivation, resolveCompany(ddlCompanyListActive),
+                "EmpStatus<>1 and EmpId in (select EmpId from Personnel_EmpSeparation)");
+            loadEmpSearchList(ddlEmpFilterLog, resolveCompany(ddlCompanyListActiveLog),
+                "EmpId in (select EmpId from Personnel_SeparationActivation_Log)");
+        }
+
+        protected void ddlCompany_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            classes.Employee.LoadEmpCardNo_ForSeperation(ddlEmpCardNo, ddlCompany.SelectedValue);
+        }
+
+        protected void ddlSearchCompany_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            loadEmpFilters();
+        }
+
         protected void btnSave_Click(object sender, EventArgs e)
         {
                         
@@ -145,8 +218,14 @@ namespace SigmaERP.personnel
                 ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
                 return;
             }
-            if (btnSave.Text.Trim().Equals("Save")) 
+            if (btnSave.Text.Trim().Equals("Save"))
             {
+                if (!ddlEmpCardNo.SelectedValue.Contains("|"))
+                {
+                    lblMessage.InnerText = "warning->Please select an employee";
+                    ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
+                    return;
+                }
                 string [] EmpCards = ddlEmpCardNo.SelectedValue.ToString().Split('|');
                 ViewState["__G_EmpId__"] = EmpCards[0];
                 ViewState["__G_EmpCardNo__"] = EmpCards[1];
@@ -157,7 +236,8 @@ namespace SigmaERP.personnel
                 saveEmpSeparation();
             }               
             else updateEmpSeparation();
-            ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "loadcardNo();", true);
+            loadEmpFilters();
+            ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
         }
 
         private void saveEmpSeparation()
@@ -177,7 +257,7 @@ namespace SigmaERP.personnel
                 //else cmd.Parameters.AddWithValue("@IsActive", 0);
                 cmd.Parameters.AddWithValue("@IsActive", 0);
                 cmd.Parameters.AddWithValue("UserId", ViewState["__G_UserId__"].ToString());
-                cmd.Parameters.AddWithValue("@DeductionDaysNoticePay",Convert.ToInt32(txtdeductNotice.Text.Trim()));
+                cmd.Parameters.AddWithValue("@DeductionDaysNoticePay", noticePayDays());
 
                 int result = cmd.ExecuteNonQuery();
                 if (result==1)
@@ -220,7 +300,7 @@ namespace SigmaERP.personnel
                 //if (txtEffectiveDate.Text.Trim() == DateTime.Now.ToString("dd-MM-yyyy")) cmd.Parameters.AddWithValue("@IsActive", 1);
                 //else cmd.Parameters.AddWithValue("@IsActive", 0);
                 cmd.Parameters.AddWithValue("@IsActive", 0);
-                cmd.Parameters.AddWithValue("@DeductionDaysNoticePay", Convert.ToInt32(txtdeductNotice.Text.Trim()));
+                cmd.Parameters.AddWithValue("@DeductionDaysNoticePay", noticePayDays());
                 int result = cmd.ExecuteNonQuery();
                 if (result == 1)
                 {
@@ -263,14 +343,16 @@ namespace SigmaERP.personnel
 
         private void loadSeparationInfo()
         {
+            loadSeparationInfo(ViewState["__CompanyId__"].ToString(), "");
+        }
+
+        private void loadSeparationInfo(string companyId, string empId)
+        {
             try
             {
-                SQLOperation.selectBySetCommandInDatatable("select isnull(pes.DeductionDaysNoticePay,0) as DeductionDaysNoticePay,pes.EmpSeparationId,pes.EmpId,pes.EmpCardNo,pei.EmpName,pes.EmpTypeId,convert(varchar(11),pes.EffectiveDate,105) as EffectiveDate,empSts.EmpStatusName,empt.EmpType,convert(varchar(11),pes.EntryDate,105) as EntryDate,pes.Remarks  from Personnel_EmpSeparation as pes inner join Personnel_EmployeeInfo as pei on pes.EmpId=pei.Empid inner join Hrd_EmployeeType as Empt on empt.EmpTypeId=pes.EmpTypeId INNER JOIN Personnel_EmpCurrentStatus AS pecs ON pes.EmpId = pecs.EmpId and pecs.isactive=1 inner join  Hrd_EmpStatus as empSts on  empSts.EmpStatus = pes.SeparationType where pecs.CompanyId='" + ViewState["__CompanyId__"].ToString() + "' and pes.IsActive=0", dt = new DataTable(), sqlDB.connection);
+                string empCondition = string.IsNullOrEmpty(empId) || empId == "0" ? "" : " and pes.EmpId='" + sqlSafe(empId) + "'";
+                SQLOperation.selectBySetCommandInDatatable("select isnull(pes.DeductionDaysNoticePay,0) as DeductionDaysNoticePay,pes.EmpSeparationId,pes.EmpId,pes.EmpCardNo,pei.EmpName,pes.EmpTypeId,convert(varchar(11),pes.EffectiveDate,105) as EffectiveDate,empSts.EmpStatusName,empt.EmpType,convert(varchar(11),pes.EntryDate,105) as EntryDate,pes.Remarks  from Personnel_EmpSeparation as pes inner join Personnel_EmployeeInfo as pei on pes.EmpId=pei.Empid inner join Hrd_EmployeeType as Empt on empt.EmpTypeId=pes.EmpTypeId INNER JOIN Personnel_EmpCurrentStatus AS pecs ON pes.EmpId = pecs.EmpId and pecs.isactive=1 inner join  Hrd_EmpStatus as empSts on  empSts.EmpStatus = pes.SeparationType where pecs.CompanyId='" + sqlSafe(companyId) + "' and pes.IsActive=0" + empCondition, dt = new DataTable(), sqlDB.connection);
 
-
-
-
-                string nnn = "select isnull(pes.DeductionDaysNoticePay,0) as DeductionDaysNoticePay,pes.EmpSeparationId,pes.EmpId,pes.EmpCardNo,pei.EmpName,pes.EmpTypeId,convert(varchar(11),pes.EffectiveDate,105) as EffectiveDate,empSts.EmpStatusName,empt.EmpType,convert(varchar(11),pes.EntryDate,105) as EntryDate,pes.Remarks  from Personnel_EmpSeparation as pes inner join Personnel_EmployeeInfo as pei on pes.EmpId=pei.Empid inner join Hrd_EmployeeType as Empt on empt.EmpTypeId=pes.EmpTypeId INNER JOIN Personnel_EmpCurrentStatus AS pecs ON pes.EmpId = pecs.EmpId and pecs.isactive=1 inner join  Hrd_EmpStatus as empSts on  empSts.EmpStatus = pes.SeparationType where pecs.CompanyId='" + ViewState["__CompanyId__"].ToString() + "' and pes.IsActive=0";
                 gvSeparationList.DataSource = dt;
                 gvSeparationList.DataBind();
             }
@@ -298,11 +380,17 @@ namespace SigmaERP.personnel
                     txtRemarks.Text = gvSeparationList.DataKeys[Convert.ToInt32(e.CommandArgument.ToString())].Values[2].ToString();
                     txtdeductNotice.Text = gvSeparationList.DataKeys[Convert.ToInt32(e.CommandArgument.ToString())].Values[4].ToString();
 
-                    if (gvSeparationList.Rows[Convert.ToInt32(e.CommandArgument)].Cells[6].Text.ToLower().Equals("dismissed")) ddlSeparationType.SelectedValue = "3"; 
-                    else if (gvSeparationList.Rows[Convert.ToInt32(e.CommandArgument)].Cells[6].Text.ToLower().Equals("resigned")) ddlSeparationType.SelectedValue = "4";
-                    else if (gvSeparationList.Rows[Convert.ToInt32(e.CommandArgument)].Cells[6].Text.ToLower().Equals("terminate")) ddlSeparationType.SelectedValue = "5";
-                    else if (gvSeparationList.Rows[Convert.ToInt32(e.CommandArgument)].Cells[6].Text.ToLower().Equals("discharged")) ddlSeparationType.SelectedValue = "6";
-                    else if (gvSeparationList.Rows[Convert.ToInt32(e.CommandArgument)].Cells[6].Text.ToLower().Equals("unauthorized")) ddlSeparationType.SelectedValue = "7";
+                    // Select the separation type by its name as loaded from HRD_EmpStatus (works for every type 3-7)
+                    string sepTypeName = HttpUtility.HtmlDecode(gvSeparationList.Rows[Convert.ToInt32(e.CommandArgument)].Cells[6].Text).Trim();
+                    ddlSeparationType.ClearSelection();
+                    foreach (ListItem item in ddlSeparationType.Items)
+                    {
+                        if (item.Text.Trim().Equals(sepTypeName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            item.Selected = true;
+                            break;
+                        }
+                    }
                     btnSave.Text = "Update";
                     //if (ViewState["__UpdateAction__"].ToString().Equals("1"))
                     //{
@@ -339,6 +427,7 @@ namespace SigmaERP.personnel
                         if (SQLOperation.forDeleteRecordByIdentifier("Personnel_EmpSeparation", "EmpSeparationId", gvSeparationList.DataKeys[Convert.ToInt32(e.CommandArgument.ToString())].Values[0].ToString(), sqlDB.connection))
                         {
                             classes.Employee.LoadEmpCardNo_ForSeperation(ddlEmpCardNo, ddlCompany.SelectedValue);
+                            loadEmpFilters();
                             lblMessage.InnerText = "success-> Successfully Deleted.";
                             gvSeparationList.Rows[Convert.ToInt32(e.CommandArgument.ToString())].Visible = false;
                         }
@@ -386,26 +475,22 @@ namespace SigmaERP.personnel
             try
             {
                 ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
-                if(txtSearchEmp.Text.Trim()=="")
+                if (!hasEmpFilter(ddlSearchEmp))
                 {
-                    lblMessage.InnerText = "warning->Please type valid card no.";
-                    txtSearchEmp.Focus();
+                    lblMessage.InnerText = "warning->Please select an employee (search by card, name or proximity).";
                     return;
                 }
-                
-                SQLOperation.selectBySetCommandInDatatable("select EmpSeparationId,EmpId,EmpCardNo,EmpName,EmpTypeId,convert(varchar(11),EffectiveDate,105) as EffectiveDate,EmpStatusName,EmpType,convert(varchar(11),EntryDate,105) as EntryDate,Remarks  from v_Personnel_EmpSeparation where CompanyId='" + ddlSearchCompany.SelectedValue + "' and EmpCardNo like '%" + txtSearchEmp.Text.Trim() + "' And IsActive='false'", dt = new DataTable(), sqlDB.connection);
 
-                gvSeparationList.DataSource = dt;
-                gvSeparationList.DataBind();
-                if (dt.Rows.Count == 0)
-                    lblMessage.InnerText = "warning->"+txtSearchEmp.Text+" Not Found";
+                loadSeparationInfo(resolveCompany(ddlSearchCompany), ddlSearchEmp.SelectedValue);
+                if (dt == null || dt.Rows.Count == 0)
+                    lblMessage.InnerText = "warning->" + ddlSearchEmp.SelectedItem.Text + " Not Found";
             }
             catch { }
         }
 
         protected void btnRefresh_Click(object sender, EventArgs e)
         {
-            txtSearchEmp.Text = "";
+            ddlSearchEmp.SelectedValue = "0";
             ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "load();", true);
             
             loadSeparationInfo();
@@ -424,12 +509,13 @@ namespace SigmaERP.personnel
                     cmd = new SqlCommand("Update Personnel_EmployeeInfo set EmpStatus=1 where EmpCardNo='" + ViewState["__G_EmpCardNo__"].ToString() + "' and EmpTypeId=" + ViewState["__G_EmpTypeId__"].ToString() + "", sqlDB.connection);
                     cmd.ExecuteNonQuery();
                     loadSeparationInfo();
-                   
+                    classes.Employee.LoadEmpCardNo_ForSeperation(ddlEmpCardNo, ddlCompany.SelectedValue);
+                    loadEmpFilters();
                     lblMessage.InnerText = "success->Successfully Deleted";
 
                     ScriptManager.RegisterStartupScript(this.Page, Page.GetType(), "call me", "ClearInputBox();", true);
                     btnDelete.Visible = false;
-                    btnDelete.CssClass = "";
+                    btnDelete.CssClass = "sep-btn danger";
                     ddlEmpCardNo.Enabled = true;
                 }
             }
@@ -448,9 +534,9 @@ namespace SigmaERP.personnel
                 //string query = "select EmpId,Substring(EmpCardNo,8,10) as EmpCardNo,EmpName,Convert(varchar,EffectiveDate,100) as  EffectiveDate,EmpStatus,EmpStatusName," +
                 //    " EmpType,EmpTypeId,Convert(varchar,EntryDate,100) as  EntryDate,(FirstName+' '+LastName) as UserName,Remarks from v_Personnel_EmpSeparation " +
                 //    "where IsActive='True' and  " + condition + "";
-                if (txtCardNoSpFilter.Text.Trim().Length > 0)
+                if (hasEmpFilter(ddlEmpFilterList))
                 {
-                    condition += "and pecs.EmpCardNo like'%" + txtCardNoSpFilter.Text.Trim() + "'";
+                    condition += " and pes.EmpId='" + sqlSafe(ddlEmpFilterList.SelectedValue) + "'";
                 }
 
                 string query = @"SELECT 
@@ -505,18 +591,12 @@ namespace SigmaERP.personnel
                 string CompanyId = (ddlCompanyListActive.SelectedValue == "0000") ? ViewState["__CompanyId__"].ToString(): ddlCompanyListActive.SelectedValue;
                 string condition = AccessControl.getDataAccessCondition(CompanyId,"0");
                 dt = new DataTable();
-                if (txtEmpCardNo.Text.Trim().Length == 0)
-                    query = " select  EmpSeparationId,EmpId,Substring(EmpCardNo,8,10) as EmpCardNo,EmpName,EmpType,DptName,DsgName,EmpStatusName, convert(VARCHAR(10),EffectiveDate, 105) AS EffectiveDate, convert(VARCHAR(10), GETDATE(), 105) AS CurrentDate  " +
+                string empCondition = hasEmpFilter(ddlEmpFilterActivation) ? " and EmpId='" + sqlSafe(ddlEmpFilterActivation.SelectedValue) + "'" : "";
+                query = " select  EmpSeparationId,EmpId,Substring(EmpCardNo,8,10) as EmpCardNo,EmpName,EmpType,DptName,DsgName,EmpStatusName, convert(VARCHAR(10),EffectiveDate, 105) AS EffectiveDate, convert(VARCHAR(10), GETDATE(), 105) AS CurrentDate  " +
                     "from v_Personnel_EmpSeparation  " +
-                    "where EmpSeparationId in ( select max(EmpSeparationId) from v_Personnel_EmpSeparation  where CompanyId='" + CompanyId + "' group by EmpId) " +
+                    "where EmpSeparationId in ( select max(EmpSeparationId) from v_Personnel_EmpSeparation  where CompanyId='" + CompanyId + "'" + empCondition + " group by EmpId) " +
                     "and Empid not In(select EmpId from Personnel_EmpCurrentStatus where CompanyId='" + CompanyId + "' and EmpStatus=1 and IsActive=1) " + dateRange +
-                    " and  "+ condition + " order by EffectiveDate desc,EmpSeparationId desc";
-                else
-                    query = " select  EmpSeparationId,EmpId,Substring(EmpCardNo,8,10) as EmpCardNo,EmpName,EmpType,DptName,DsgName,EmpStatusName, convert(VARCHAR(10),EffectiveDate, 105) AS EffectiveDate, convert(VARCHAR(10), GETDATE(), 105) AS CurrentDate  " +
-                    "from v_Personnel_EmpSeparation  " +
-                    "where EmpSeparationId in ( select max(EmpSeparationId) from v_Personnel_EmpSeparation  where CompanyId='" + CompanyId + "' and EmpCardNo like'%" + txtEmpCardNo.Text.Trim() + "' group by EmpId) " +
-                    "and Empid not In(select EmpId from Personnel_EmpCurrentStatus where CompanyId='" + CompanyId + "' and EmpCardNo like'%" + txtEmpCardNo.Text.Trim() + "' and EmpStatus=1 and IsActive=1) " +
-                    " and  "+ condition + " order by EffectiveDate desc,EmpSeparationId desc";
+                    " and  " + condition + " order by EffectiveDate desc,EmpSeparationId desc";
 
                 sqlDB.fillDataTable(query, dt);
 
@@ -534,7 +614,7 @@ namespace SigmaERP.personnel
                 if (condition.Contains("DptId"))
                     condition = condition.Replace("DptId", "pecs.DptId");
                 dt = new DataTable();
-                if (txtCardnoActive.Text.Trim().Length == 0)
+                if (!hasEmpFilter(ddlEmpFilterLog))
                 {
                     //this query for testing 
 
@@ -552,7 +632,7 @@ namespace SigmaERP.personnel
                     query = @"select SUBSTRING(pei.EmpCardNo,8,10) as EmpCardNo ,pei.EmpName,Etyp.EmpType,dpt.DptName,dsg.DsgName,format(ActiveDate,'dd-MM-yyyy') as ActiveDate, CASE WHEN ISNULL(creator.EmpName, '') = '' THEN (us.FirstName + ' ' + us.LastName) ELSE creator.EmpName END AS UName, Remark from Personnel_SeparationActivation_Log as psal inner join Personnel_EmployeeInfo as pei on psal.EmpId=pei.EmpId inner join Users as us  on psal.UserId=us.UserId left join Personnel_EmpCurrentStatus as pecs on psal.EmpId=pecs.EmpId   and pecs.isActive=1 left join Personnel_EmployeeInfo AS creator ON creator.EmpId = us.ReferenceID INNER JOIN 
                       HRD_EmployeeType AS Etyp ON pei.EmpTypeId = Etyp.EmpTypeId
 				      Inner Join HRD_Designation as dsg on pecs.DsgId=dsg.DsgId
-					  Inner Join HRD_Department as dpt on pecs.DptId=dpt.DptId where pei." + condition + " and pei.EmpCardNo like'%" + txtCardnoActive.Text.Trim() + "' order by ActiveDate desc";
+					  Inner Join HRD_Department as dpt on pecs.DptId=dpt.DptId where pei." + condition + " and psal.EmpId='" + sqlSafe(ddlEmpFilterLog.SelectedValue) + "' order by ActiveDate desc";
 
                     //query = "select SUBSTRING(EmpCardNo,8,10) as EmpCardNo ,EmpName,EmpType,DptName,DsgName,format(ActiveDate,'dd-MM-yyyy') as ActiveDate," +
                     //    "FirstName+' '+LastName as UName,Remark from Personnel_SeparationActivation_Log inner join v_EmployeeDetails on " +
@@ -614,6 +694,7 @@ namespace SigmaERP.personnel
 
         protected void ddlCompanyListActive_SelectedIndexChanged(object sender, EventArgs e)
         {
+            loadEmpFilters();
             load_SeperationListForActivation();
         }
 
@@ -624,6 +705,7 @@ namespace SigmaERP.personnel
 
         protected void ddlCompanyCurrentList_SelectedIndexChanged(object sender, EventArgs e)
         {
+            loadEmpFilters();
             load_CurrentSeperationList();
         }
 
@@ -703,6 +785,7 @@ namespace SigmaERP.personnel
                 if (result == 1)
                 {
                     lblMessage.InnerText = "success->Successfully Actived";
+                    loadEmpFilters();
                     load_SeperationListForActivation();
                     load_SeperationActivation_Log();
                 }                 
@@ -728,7 +811,8 @@ namespace SigmaERP.personnel
 
         protected void ddlCompanyListActiveLog_SelectedIndexChanged(object sender, EventArgs e)
         {
-             load_SeperationActivation_Log();
+            loadEmpFilters();
+            load_SeperationActivation_Log();
         }
 
         protected void btnSearchLog_Click(object sender, EventArgs e)

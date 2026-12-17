@@ -1,293 +1,74 @@
-﻿<%@ Page Title="Vat & Tax Rate Settings" Language="C#" MasterPageFile="~/payroll_nested.master" AutoEventWireup="true" CodeBehind="vat_rate_settings.aspx.cs" Inherits="SigmaERP.vat_tax.vat_rate_settings" %>
-<%@ Register Assembly="AjaxControlToolkit"  Namespace="AjaxControlToolkit" TagPrefix="asp" %>
+﻿<%@ Page Title="Tax Rate Settings" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="vat_rate_settings.aspx.cs" Inherits="SigmaERP.vat_tax.vat_rate_settings" %>
+<%@ Register Src="~/vat_tax/TaxNav.ascx" TagPrefix="tax" TagName="Nav" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-        <script src="../scripts/jquery-1.8.2.js"></script>
-        <script type="text/javascript">
-
-            var oldgridcolor;
-            function SetMouseOver(element) {
-                oldgridcolor = element.style.backgroundColor;
-                element.style.backgroundColor = '#ffeb95';
-                element.style.cursor = 'pointer';
-                // element.style.textDecoration = 'underline';
-            }
-            function SetMouseOut(element) {
-                element.style.backgroundColor = oldgridcolor;
-                // element.style.textDecoration = 'none';
-
-            }
-
-</script>
+    <link href="/style/vat-tax.css" rel="stylesheet" />
+    <script src="/scripts/vat-tax.js"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
-    <div class="row Rrow">
-                  <div class="col-md-12">
-            <div class="ds_nagevation_bar">
-                <ul>
-                    <li><a href="/default.aspx">Dasboard</a></li>
-               
-                    <li><a class="seperator" href="#">/</a></li>
-                       <li><a href="<%= Session["__vattaxURl__"] %>">Vat Tax</a></li>
-                    <li><a class="seperator" href="#">/</a></li>
-                     <li> <a href="#" class="ds_negevation_inactive Pactive">Vat_Rate Settings</a></li>
-                </ul>
-            </div>
-        </div>
-       </div>
-  
-     <asp:ScriptManager ID="ScriptManager1" runat="server"></asp:ScriptManager>
-<asp:UpdatePanel ID="uplMessage" runat="server" >
-    <ContentTemplate><p class="message"  id="lblMessage" clientidmode="Static" runat="server"></p></ContentTemplate>
-</asp:UpdatePanel>
-    <asp:HiddenField ID="hdnUpdate" runat="server" ClientIDMode="Static" />
-    <asp:HiddenField ID="hdnbtnStage" runat="server" ClientIDMode="Static" />
-    <asp:HiddenField ID="upSave" runat="server" ClientIDMode="Static" />
-    <asp:HiddenField ID="upupdate" runat="server" ClientIDMode="Static" />
-    <asp:HiddenField ID="updelete" runat="server" ClientIDMode="Static" />
-    <div class="main_box Mbox">
-    	<div class="main_box_header PBoxheader">
-            <h2>Vat & Tax Rate Settings</h2>
-        </div>
-    	<div class="main_box_body Pbody">
-        	<div class="main_box_content">
-                  <asp:UpdatePanel ID="UpdatePanel4" runat="server">
-        <Triggers>
-            <asp:AsyncPostBackTrigger ControlID="btnSave" />  
-             <asp:AsyncPostBackTrigger ControlID="btnNew" />  
-            <asp:AsyncPostBackTrigger ControlID="ddlCompanyName" />   
-            <asp:AsyncPostBackTrigger ControlID="rblTaxpayerType" />       
-        </Triggers>
-        <ContentTemplate>
-                <div class="input_division_info">
-                   <div class="row">
-                        <div class="col-sm-12">
-                              <div class="row tbl-controlPanel">
-                                <div class="col-sm-4">Company Name<span class="requerd1">*</span></div>
-                                <div class="col-sm-8">
-                                     <asp:DropDownList ID="ddlCompanyName" runat="server" ClientIDMode="Static"  CssClass="form-control select_width" AutoPostBack="true" >
-                                                                        
-                                      </asp:DropDownList>
+    <asp:ScriptManager ID="ScriptManager1" runat="server" AsyncPostBackTimeout="900"></asp:ScriptManager>
+    <div class="asset-page tax-page">
+        <tax:Nav runat="server" Title="Tax Rate Settings" Icon="fa-percent" Active="vat-tax-root/rate" Subtitle="Income tax slabs by taxpayer type" />
+        <asp:UpdatePanel ID="uplMessage" runat="server">
+            <ContentTemplate><p class="tax-msg" id="lblMessage" clientidmode="Static" runat="server"></p></ContentTemplate>
+        </asp:UpdatePanel>
+        <div class="tax-note"><i class="fas fa-info-circle"></i><div>Enter each slab as a running range in order, for example 0 to 400000, then 400001 to 700000. The last slab is applied to all remaining income.</div></div>
+        <asp:UpdatePanel ID="UpdatePanel4" runat="server">
+            <ContentTemplate>
+                <div class="row">
+                    <div class="col-lg-5">
+                        <div class="asset-card">
+                            <div class="asset-card__header"><h5><i class="fas fa-pen"></i> Tax slab</h5></div>
+                            <div class="asset-card__body">
+                                <div class="tax-field"><label class="form-label">Company <span class="required-star">*</span></label><asp:DropDownList ID="ddlCompanyName" runat="server" ClientIDMode="Static" CssClass="form-control " AutoPostBack="true" OnSelectedIndexChanged="ddlCompanyName_SelectedIndexChanged"></asp:DropDownList></div>
+                                <div class="tax-field"><label class="form-label">Taxpayer type <span class="required-star">*</span></label><asp:RadioButtonList runat="server" ID="rblTaxpayerType" CssClass="tax-radio" RepeatLayout="Flow" RepeatDirection="Horizontal" AutoPostBack="true" OnSelectedIndexChanged="rblTaxpayerType_SelectedIndexChanged">
+                                    <asp:ListItem Selected="True" Value="0">General</asp:ListItem>
+                                    <asp:ListItem Value="1">Women and 65+</asp:ListItem>
+                                    <asp:ListItem Value="2">Person with disability</asp:ListItem>
+                                    <asp:ListItem Value="3">War-wounded freedom fighter</asp:ListItem>
+                                </asp:RadioButtonList></div>
+                                <div class="tax-field"><label class="form-label">Slab name <span class="required-star">*</span></label><asp:TextBox ID="txtSlabName" runat="server" ClientIDMode="Static" CssClass="form-control" MaxLength="60" data-required="Slab name" placeholder="First / Next"></asp:TextBox></div>
+                                <div class="row"><div class="col-sm-6">
+                                <div class="tax-field"><label class="form-label">From (Tk) <span class="required-star">*</span></label><asp:TextBox ID="txtFromTaka" runat="server" ClientIDMode="Static" CssClass="form-control" data-required="From" data-number="From"></asp:TextBox></div>
+                                </div><div class="col-sm-6">
+                                <div class="tax-field"><label class="form-label">To (Tk) <span class="required-star">*</span></label><asp:TextBox ID="txttoTaka" runat="server" ClientIDMode="Static" CssClass="form-control" data-required="To" data-number="To"></asp:TextBox></div>
+                                </div><div class="col-sm-6">
+                                <div class="tax-field"><label class="form-label">Rate (%) <span class="required-star">*</span></label><asp:TextBox ID="txtincometaxrate" runat="server" ClientIDMode="Static" CssClass="form-control" data-required="Rate" data-number="Rate"></asp:TextBox></div>
+                                </div><div class="col-sm-6">
+                                <div class="tax-field"><label class="form-label">Order <span class="required-star">*</span></label><asp:TextBox ID="txtOrder" runat="server" ClientIDMode="Static" CssClass="form-control" data-required="Order" data-number="Order"></asp:TextBox></div>
+                                </div></div>
+                                <div class="tax-btns">
+                                    <asp:Button ID="btnSave" ClientIDMode="Static" CssClass="tax-btn tax-btn-primary" runat="server" Text="Save" OnClientClick="return taxValidate();" OnClick="btnSave_Click" />
+                                    <asp:Button ID="btnNew" ClientIDMode="Static" CssClass="tax-btn" runat="server" Text="New" OnClick="btnNew_Click" />
                                 </div>
-                              </div>
-                             <div class="row tbl-controlPanel">
-                                <div class="col-sm-4">Slab Name<span class="requerd1">*</span></div>
-                                <div class="col-sm-8">
-                                    <asp:TextBox ID="txtSlabName" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width"></asp:TextBox>
-                                
-                                </div>
-                              </div>
-                              <div class="row tbl-controlPanel">
-                                <div class="col-sm-4">From Taka<span class="requerd1">*</span></div>
-                                <div class="col-sm-8">
-                                    <asp:TextBox ID="txtFromTaka" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width"></asp:TextBox>
-                                <asp:FilteredTextBoxExtender ID="FilteredTextBoxExtender1" runat="server" FilterType="Numbers" 
-                                TargetControlID="txtFromTaka" ValidChars=""></asp:FilteredTextBoxExtender>
-                                </div>
-                              </div>
-                              <div class="row tbl-controlPanel">
-                                <div class="col-sm-4">To Taka<span class="requerd1">*</span></div>
-                                <div class="col-sm-8">
-                                    <asp:TextBox ID="txttoTaka" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width"></asp:TextBox>
-                                <asp:FilteredTextBoxExtender ID="FilteredTextBoxExtender2" runat="server" FilterType="Numbers" 
-                                TargetControlID="txttoTaka" ValidChars=""></asp:FilteredTextBoxExtender>
-                                </div>
-                              </div>
-                               <div class="row tbl-controlPanel">
-                                  <div class="col-sm-4">Income Tax Rate(%)<span class="requerd1">*</span></div>
-                                  <div class="col-sm-8">
-                                    <asp:TextBox ID="txtincometaxrate" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width"></asp:TextBox>
-                                    <asp:FilteredTextBoxExtender ID="FilteredTextBoxExtender3" runat="server" FilterType="Numbers" 
-                                    TargetControlID="txtincometaxrate" ValidChars=""></asp:FilteredTextBoxExtender>
-                                  </div>
-                              </div>
-                              <div class="row tbl-controlPanel">
-                                  <div class="col-sm-4">Order</div>
-                                  <div class="col-sm-8">
-                                       <asp:TextBox ID="txtOrder" runat="server" ClientIDMode="Static" CssClass="form-control text_box_width"></asp:TextBox>
-                                <asp:FilteredTextBoxExtender ID="FilteredTextBoxExtender4" runat="server" FilterType="Numbers" 
-                                TargetControlID="txtOrder" ValidChars=""></asp:FilteredTextBoxExtender>
-                             
-                              </div>
-                              </div>
-                             <div class="row tbl-controlPanel">
-                                  <div class="col-sm-4">Taxpayer Type</div>
-                                  <div class="col-sm-8">
-                                      <asp:RadioButtonList runat="server" ID="rblTaxpayerType" AutoPostBack="true" OnSelectedIndexChanged="rblTaxpayerType_SelectedIndexChanged" ClientIDMode="Inherit">
-                                        <asp:ListItem Selected="True" Value="0">General</asp:ListItem>
-                                        <asp:ListItem Value="1">Women and 65 above aged</asp:ListItem>
-                                          <asp:ListItem Value="2">Retarded taxpayers</asp:ListItem>
-                                        <asp:ListItem Value="3">Liberation war wounded gazeted freedom fighters</asp:ListItem>
-                                      </asp:RadioButtonList>
-                             
-                              </div>
-                              </div>
-                            
-                          
+                            </div>
                         </div>
                     </div>
-
-                  
-                </div>
-                
-              
-                <div class="button_area Rbutton_area">
-                    <a href="#" onclick="window.history.back()" class="Pbutton">Back</a>
-                    <asp:Button ID="btnNew" ClientIDMode="Static" CssClass="Pbutton"  runat="server" Text="New" />
-                    <asp:Button ID="btnSave" OnClientClick="return validateInputs();"  ClientIDMode="Static" class="Pbutton" runat="server" Text="Save" OnClick="btnSave_Click"/>
-                    <asp:Button ID="btnClose" ClientIDMode="Static" CssClass="Pbutton" PostBackUrl="~/hrd_default.aspx"  runat="server" Text="Close" />
+                    <div class="col-lg-7">
+                        <div class="asset-card">
+                            <div class="asset-card__header"><h5><i class="fas fa-list"></i> Slabs of the selected taxpayer type</h5></div>
+                            <div class="asset-card__body">
+                                <div class="tax-table-wrap"><asp:GridView ID="gvvatraxrateSettings" runat="server" CssClass="tax-table" GridLines="None" AutoGenerateColumns="False" DataKeyNames="RSN,CompanyId,Taxpayer" OnRowCommand="gvvatraxrateSettings_RowCommand" OnRowDataBound="gvvatraxrateSettings_RowDataBound">
+                            <EmptyDataTemplate><div class="tax-empty">No slab is set for this taxpayer type.</div></EmptyDataTemplate>
+                            <Columns>
+                                <asp:BoundField DataField="CompanyName" HeaderText="Company" />
+                                <asp:BoundField DataField="SlabName" HeaderText="Slab" />
+                                <asp:BoundField DataField="FromTaka" HeaderText="From" ItemStyle-CssClass="num" HeaderStyle-CssClass="num" />
+                                <asp:BoundField DataField="ToTaka" HeaderText="To" ItemStyle-CssClass="num" HeaderStyle-CssClass="num" />
+                                <asp:BoundField DataField="IncomeTaxRate" HeaderText="Rate (%)" ItemStyle-CssClass="num" HeaderStyle-CssClass="num" />
+                                <asp:BoundField DataField="RateOrder" HeaderText="Order" ItemStyle-CssClass="num" HeaderStyle-CssClass="num" />
+                                <asp:TemplateField HeaderText="Edit"><ItemTemplate>
+                                    <asp:LinkButton ID="lnkAlter" runat="server" CssClass="tax-link" CommandName="Alter" CommandArgument="<%#((GridViewRow)Container).RowIndex%>" Text="Edit"></asp:LinkButton>
+                                </ItemTemplate></asp:TemplateField>
+                                <asp:TemplateField HeaderText="Delete"><ItemTemplate>
+                                    <asp:LinkButton ID="lnkDelete" runat="server" CssClass="tax-link tax-link-danger" CommandName="deleterow" CommandArgument="<%#((GridViewRow)Container).RowIndex%>" Text="Delete" OnClientClick="return confirm('Are you sure to delete?');"></asp:LinkButton>
+                                </ItemTemplate></asp:TemplateField>
+                            </Columns>
+                        </asp:GridView></div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </ContentTemplate>
-                      </asp:UpdatePanel>
-
-                  <div class="show_division_info">
-                        <asp:UpdatePanel ID="UpdatePanel1" runat="server">    
-        <ContentTemplate>
-                     <%--<div id="ShiftConfig" class="datatables_wrapper" runat="server" style="width:100%; height:auto; max-height:500px;overflow:auto;overflow-x:hidden;"></div>--%>
-                    <asp:GridView ID="gvvatraxrateSettings" runat="server" CssClass="gvdisplay1"  Width="100%" AutoGenerateColumns="False" DataKeyNames="RSN,CompanyId,Taxpayer"  OnRowCommand="gvvatraxrateSettings_RowCommand" OnRowDataBound="gvvatraxrateSettings_RowDataBound"  AllowPaging="True"  >
-
-<HeaderStyle BackColor="#FFA500" Font-Bold="True" Font-Size="14px" ForeColor="White" Height="28px"></HeaderStyle>
-                        <PagerStyle CssClass="gridview Sgridview" Height="40px" />
-
-                       <RowStyle HorizontalAlign="Center" />
-                         <Columns>                     
-                              <asp:BoundField DataField="CompanyName" HeaderStyle-HorizontalAlign="Left" HeaderText="Company Name" Visible="true"  ItemStyle-Height="28px" ItemStyle-HorizontalAlign="Left"  >
-<HeaderStyle HorizontalAlign="Left"></HeaderStyle>
-<ItemStyle HorizontalAlign="Left" Height="28px" ></ItemStyle>
-                             </asp:BoundField>
-                            <asp:BoundField DataField="SlabName" HeaderText="Slab Name" Visible="true"  ItemStyle-Height="28px" ItemStyle-HorizontalAlign="center"   >
-<ItemStyle Height="28px" ></ItemStyle>
-                             </asp:BoundField>
-                            <asp:BoundField DataField="FromTaka" HeaderText="From Taka" Visible="true"  ItemStyle-Height="28px" ItemStyle-HorizontalAlign="center" >
-<ItemStyle Height="28px" ></ItemStyle>
-                             </asp:BoundField>  
-                              <asp:BoundField DataField="ToTaka" HeaderText="ToTaka" Visible="true"  ItemStyle-Height="28px" ItemStyle-HorizontalAlign="center"  >
-<ItemStyle Height="28px" ></ItemStyle>
-                              </asp:BoundField>
-                             <asp:BoundField DataField="IncomeTaxRate" HeaderText="Income Tax Rate" Visible="true" ItemStyle-Height="28px">
-                                 <ItemStyle Height="28px"></ItemStyle>
-                             </asp:BoundField>
-                             <asp:BoundField DataField="RateOrder" HeaderText="Order" Visible="true" ItemStyle-Height="28px">
-                                 <ItemStyle Height="28px"></ItemStyle>
-                             </asp:BoundField>                             
-                            <asp:TemplateField HeaderText="Edit">
-                                <ItemTemplate>
-                                    <asp:LinkButton ID="lnkAlter" runat="server" CommandName="Alter" CommandArgument="<%#((GridViewRow)Container).RowIndex%>" Text="Edit" Font-Bold="true" ForeColor="Green" ></asp:LinkButton>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Delete" >
-                                <ItemTemplate>
-                                     <asp:LinkButton ID="lnkDelete" runat="server" CommandName="deleterow" CommandArgument="<%#((GridViewRow)Container).RowIndex%>" Text="Delete" Font-Bold="true" ForeColor="Red" OnClientClick="return confirm('Are you sure to delete?');" ></asp:LinkButton>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                        </Columns>
-                    </asp:GridView>
-         </ContentTemplate>
-                           </asp:UpdatePanel>
-                </div>
-				
-            </div>
-        </div>
+        </asp:UpdatePanel>
     </div>
-     <script type="text/javascript">
-
-         //$('#btnNew').click(function () {
-         //    clear();
-         //});
-         function validateInputs() {
-             //if (validateText('txtDepartment', 1, 60, 'Enter Department Name') == false) return false;
-             //if (validateText('txtDepartmentCode', 1, 2, 'Enter Valid Department Code') == false) return false;
-             //if (validateText('txtDepartmentCode', 2, 2, 'Enter Department Code (Must be 2 Character)') == false) return false;
-             return true;
-         }
-
-         function editDepartment(id) {
-             var divsn = $('#r_' + id + ' td:first').html();
-             var dropdownlistbox = document.getElementById("dlDivision")
-             for (var x = 0; x < dropdownlistbox.length; x++) {
-                 if (divsn == dropdownlistbox.options[x].text) {
-                     dropdownlistbox.options[x].selected = true;
-
-                 }
-             }
-             //$('#dlDivision').val(divsn);
-             var depName= $('#r_' + id + ' td:nth-child(2)').html();
-             $('#txtDepartment').val(depName);
-             var depNameB = $('#r_' + id + ' td:nth-child(3)').html();
-             $('#txtDepartmentBn').val(depNameB);
-             //var depCode = $('#r_' + id + ' td:nth-child(4)').html();
-             //$('#txtDepartmentCode').val(depCode);
-             var depStatus = $('#r_' + id + ' td:nth-child(4)').html();
-             $('#dlStatus').val(depStatus);
-
-             if ($('#updelete').val() == '1') {
-                 $('#btnDelete').addClass('css_btn');
-                 $('#btnDelete').removeAttr('disabled');
-             }
-             if ($('#upupdate').val() == '1') {
-                 $('#btnSave').val('Update');
-                 $('#btnSave').addClass('css_btn');
-                 $('#btnSave').removeAttr('disabled');
-             }
-             else {
-                 $('#btnSave').val('Update');
-                 $('#btnSave').removeClass('css_btn');
-                 $('#btnSave').attr('disabled', 'disabled');
-             }
-             $('#hdnbtnStage').val(1);
-             $('#hdnUpdate').val(id);
-         }
-
-         function deleteSuccess() {
-             showMessage('Deleted successfully', 'success');
-             $('#btnSave').val('Save');
-             $('#hdnbtnStage').val("");
-             $('#hdnUpdate').val("");
-             clear();
-         }
-         function UpdateSuccess() {
-             showMessage('Updated successfully', 'success');
-             $('#btnSave').val('Save');
-             $('#hdnbtnStage').val("");
-             $('#hdnUpdate').val("");
-             clear();
-         }
-         function SaveSuccess() {
-             showMessage('Save successfully', 'success');
-             $('#btnSave').val('Save');
-             $('#hdnbtnStage').val("");
-             $('#hdnUpdate').val("");
-             clear();
-         }
-
-
-         function clear() {
-             if ($('#upSave').val() == '0') {
-
-                 $('#btnSave').removeClass('css_btn');
-                 $('#btnSave').attr('disabled', 'disabled');
-             }
-             else {
-                 $('#btnSave').addClass('css_btn');
-                 $('#btnSave').removeAttr('disabled');
-             }
-             
-             $('#txtDepartment').val('');
-             $('#txtDepartmentBn').val('');
-             $('#txtDepartmentCode').val('');
-             $('#btnSave').val('Save');
-             $('#hdnbtnStage').val("");
-             $('#hdnUpdate').val("");
-             $('#btnDelete').removeClass('css_btn');
-             $('#btnDelete').attr('disabled', 'disabled');
-             //$('#dlDivision option:selected').text('---Select---');
-         }
-         function validateInputs() {
-             if (validateText('txtSlabName', 1, 60, 'Enter Slab Name') == false) return false;
-             if (validateText('txtFromTaka', 1, 60, 'Enter From Taka') == false) return false;
-             if (validateText('txttoTaka',1, 60, 'Enter To Taka') == false) return false;
-             if (validateText('txtincometaxrate', 1, 60, 'Enter Income Tax Rate') == false) return false;
-             if (validateText('txtOrder', 1, 60, 'Enter Order No') == false) return false;
-             return true;
-         }
-    </script>
 </asp:Content>

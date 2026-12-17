@@ -2048,51 +2048,25 @@ FROM tblMonthSetup WHERE CompanyId = '"+ CompanyId + "' ORDER BY FromDate DESC, 
         {
             try
             {
-                string query = @"WITH MonthData AS
-           (
-                        SELECT
-                            FromDate,
-                            MonthName,
-                            ToDate,
-                            FORMAT(ToDate, 'MMM-yyyy') + ' (' +
-                            FORMAT(FromDate, 'dd-MM-yyyy') + ' - ' +
-                            FORMAT(ToDate, 'dd-MM-yyyy') + ')' AS YearMonth,
-
-                            FORMAT(FromDate, 'MM-yyyy') + ' (' +
-                            (
-                                SELECT STRING_AGG(CAST(X.EmpTypeId AS VARCHAR(10)), ',')
-                                FROM
-                                (
-                                    SELECT DISTINCT EmpTypeId
-                                    FROM tblMonthSetup
-                                    WHERE CompanyId = '0001'
-                                      AND FORMAT(FromDate, 'MM-yyyy') = FORMAT(T.FromDate, 'MM-yyyy')
-                                ) X
-                            ) + ')' AS MonthYear,
-
-                            EmpTypeId,
-
-                            ROW_NUMBER() OVER(
-                                PARTITION BY
-                                    FORMAT(ToDate, 'MMM-yyyy') + ' (' +
-                                    FORMAT(FromDate, 'dd-MM-yyyy') + ' - ' +
-                                    FORMAT(ToDate, 'dd-MM-yyyy') + ')'
-                                ORDER BY FromDate DESC, ToDate DESC
-                            ) AS RN
-
-                        FROM tblMonthSetup T
-                        WHERE CompanyId = '0001'
-                    )
-                    SELECT
+                // one item per date range; value = "MM-yyyy (empTypeIds of that range)"
+                // (month setup is saved one row per employee type, rows without type count as 0)
+                string query = @"SELECT
                         FromDate,
-                        MonthName,
                         ToDate,
-                        YearMonth,
-                        MonthYear,
-                        EmpTypeId
-                    FROM MonthData
-                    WHERE RN = 1
-                    ORDER BY FromDate DESC, ToDate DESC; ";
+                        MAX(MonthName) AS MonthName,
+                        FORMAT(ToDate, 'MMM-yyyy') + ' (' +
+                        FORMAT(FromDate, 'dd-MM-yyyy') + ' - ' +
+                        FORMAT(ToDate, 'dd-MM-yyyy') + ')' AS YearMonth,
+                        FORMAT(FromDate, 'MM-yyyy') + ' (' +
+                        STRING_AGG(CAST(EmpTypeId AS VARCHAR(10)), ',') + ')' AS MonthYear
+                    FROM
+                    (
+                        SELECT DISTINCT FromDate, ToDate, MonthName, ISNULL(EmpTypeId, 0) AS EmpTypeId
+                        FROM tblMonthSetup
+                        WHERE CompanyId = '" + CompanyId.Replace("'", "''") + @"'
+                    ) T
+                    GROUP BY FromDate, ToDate
+                    ORDER BY FromDate DESC, ToDate DESC;";
                 dt = new DataTable();
                 dt = CRUD.ExecuteReturnDataTable(query);
                 ddlMonthList.DataSource = dt;
@@ -2927,7 +2901,7 @@ FROM tblMonthSetup WHERE CompanyId = '"+ CompanyId + "' ORDER BY FromDate DESC, 
         {
             try
             {
-                string query = "SELECT TemplateId, TemplateName FROM LetterTemplates WHERE IsActive = 1";
+                string query = "SELECT TemplateId, TemplateName FROM Settings.LetterTemplates WHERE IsActive = 1";
 
                 da = new SqlDataAdapter(query, sqlDB.connection);
                 da.Fill(dt = new DataTable());

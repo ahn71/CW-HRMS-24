@@ -17,6 +17,17 @@ namespace SigmaERP.classes
         AttendanceCommonTasks _attCommon;
         string query = "";
 
+        // companies without minimum working time rule (present/late day is always payable)
+        private bool HasNoMinWorkingTime(string CompanyId)
+        {
+            try
+            {
+                DataTable dtCompany = CRUD.ExecuteReturnDataTable("select ShortName from HRD_CompanyInfo where CompanyId='" + CompanyId + "'");
+                return dtCompany != null && dtCompany.Rows.Count > 0 && dtCompany.Rows[0]["ShortName"].ToString().Trim().Equals("PKG", StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+        }
+
         public void _AttendanceProcessingWithoutShift(string CompanyId, DateTime SelectedDate , bool ForAllEmployee, string DepartmentId, string EmpCardNo, string UserId, string EmpType)//Marico
         {
             try
@@ -280,8 +291,10 @@ namespace SigmaERP.classes
             {
                 if (_attCommon == null)
                     _attCommon = new AttendanceCommonTasks();
+                // PKG has no minimum working time: present/late days are always payable
+                bool skipMinWorkingTime = HasNoMinWorkingTime(CompanyId);
                 // load employees
-            
+
                     // file upload
                     for (DateTime SelectedDate = fromdate; SelectedDate <= toDate; SelectedDate = SelectedDate.AddDays(1.0))
                     {
@@ -483,7 +496,7 @@ namespace SigmaERP.classes
                                                             _attRecord.AttStatus = "LV";
                                                             _attRecord.StateStatus = Leave_Info[1];
                                                         }
-                                                        _attRecord = _attCommon.GetAttStatus(_attRecord, DateTime.Parse(dtPunch.Rows[0]["PunchTime"].ToString()), DateTime.Parse(dtPunch.Rows[dtPunch.Rows.Count - 1]["PunchTime"].ToString()), shift, TimeSpan.Parse(othersetting[3]), TimeSpan.Parse(othersetting[5]), OnePunchPresent, dtEmpInfo.Rows[i]["EmpDutyType"].ToString(), specialCaseType, isHalfDay);
+                                                        _attRecord = _attCommon.GetAttStatus(_attRecord, DateTime.Parse(dtPunch.Rows[0]["PunchTime"].ToString()), DateTime.Parse(dtPunch.Rows[dtPunch.Rows.Count - 1]["PunchTime"].ToString()), shift, TimeSpan.Parse(othersetting[3]), TimeSpan.Parse(othersetting[5]), OnePunchPresent, dtEmpInfo.Rows[i]["EmpDutyType"].ToString(), specialCaseType, isHalfDay, skipMinWorkingTime);
 
                                                         if (_attRecord.StateStatus == "Absent" || _attRecord.StateStatus == "Present")
                                                             _attRecord = _attCommon.CheckOutDuty(_attRecord, othersetting[3], true, DateTime.Parse(shift.SftStartTime), DateTime.Parse(shift.SftEndTime), DateTime.Parse(dtPunch.Rows[0]["PunchTime"].ToString()), DateTime.Parse(dtPunch.Rows[dtPunch.Rows.Count - 1]["PunchTime"].ToString()));

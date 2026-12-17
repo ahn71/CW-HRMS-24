@@ -152,15 +152,15 @@ namespace SigmaERP.payroll.advance
         {
             if (e.CommandName.Equals("alter"))
             {
-                Response.Redirect("/payroll/advance/advance_entry_final.aspx?Action=alter&&EmpId=" + e.CommandArgument.ToString(), false);
+                Response.Redirect("/hrms/advance/add?Action=alter&&EmpId=" + e.CommandArgument.ToString(), false);
             }
             else if (e.CommandName.Equals("refund"))
             {
-                Response.Redirect("/payroll/advance/advance_entry_final.aspx?Action=refund&&EmpId=" + e.CommandArgument.ToString(), false);
+                Response.Redirect("/hrms/advance/add?Action=refund&&EmpId=" + e.CommandArgument.ToString(), false);
             }
             else if (e.CommandName.Equals("waive"))
             {
-                Response.Redirect("/payroll/advance/advance_entry_final.aspx?Action=waive&&EmpId=" + e.CommandArgument.ToString(), false);
+                Response.Redirect("/hrms/advance/add?Action=waive&&EmpId=" + e.CommandArgument.ToString(), false);
             }
            
         }

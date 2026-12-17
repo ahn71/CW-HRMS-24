@@ -184,13 +184,13 @@ namespace SigmaERP.attendance {
         protected global::AjaxControlToolkit.CalendarExtender txtExpectedPaymetnDate_CalendarExtender;
         
         /// <summary>
-        /// ddlEmpType control.
+        /// cblEmpType control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlEmpType;
+        protected global::System.Web.UI.WebControls.CheckBoxList cblEmpType;
         
         /// <summary>
         /// ddlMonthStatus control.

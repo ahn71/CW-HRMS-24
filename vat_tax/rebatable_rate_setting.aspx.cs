@@ -102,6 +102,8 @@ namespace SigmaERP.vat_tax
         }
         private void Save()
         {
+            if (ViewState["__WriteAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
+            lblMessage.InnerText = "error->Could not save. Please check the values.";
             try
             {
                 string[] getColumns = { "CompanyId", "SlabName", "FromTaka", "ToTaka", "IncomeTaxRate", "RateOrder" };
@@ -114,10 +116,12 @@ namespace SigmaERP.vat_tax
                     lblMessage.InnerText = "success->Successfully Save";
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
         private void Update()
         {
+            if (ViewState["__UpdateAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
+            lblMessage.InnerText = "error->Could not save. Please check the values.";
             try
             {
                 string[] getColumns = { "CompanyId", "SlabName", "FromTaka", "ToTaka", "IncomeTaxRate", "RateOrder" };
@@ -131,7 +135,7 @@ namespace SigmaERP.vat_tax
                     allClear();
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
 
         protected void gvvatraxrateSettings_RowCommand(object sender, GridViewCommandEventArgs e)
@@ -152,17 +156,18 @@ namespace SigmaERP.vat_tax
                     if (ViewState["__UpdateAction__"].Equals("0"))
                     {
                         btnSave.Enabled = false;
-                        btnSave.CssClass = "";
+                        btnSave.CssClass = "tax-btn tax-btn-primary";
                     }
                     else
                     {
                         btnSave.Enabled = true;
-                        btnSave.CssClass = "Pbutton";
+                        btnSave.CssClass = "tax-btn tax-btn-primary";
                     }
 
                 }
                 else if (e.CommandName.Equals("deleterow"))
                 {
+                    if (ViewState["__DeletAction__"].ToString() != "1") { lblMessage.InnerText = "warning->You do not have permission for this action."; return; }
                     int rIndex = Convert.ToInt32(e.CommandArgument.ToString());
 
                     SQLOperation.forDeleteRecordByIdentifier("VatTax_Rebatable_Rate", "RSN", gvvatraxrateSettings.DataKeys[rIndex].Values[0].ToString(), sqlDB.connection);
@@ -173,8 +178,19 @@ namespace SigmaERP.vat_tax
 
                 }
             }
-            catch { }
+            catch (Exception ex) { lblMessage.InnerText = "error->" + ex.Message; }
         }
+        protected void ddlCompanyName_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            allClear();
+            loadVatTaxRateSettings();
+        }
+
+        protected void btnNew_Click(object sender, EventArgs e)
+        {
+            allClear();
+        }
+
         private void allClear()
         {
             txtFromTaka.Text = "";
@@ -185,12 +201,12 @@ namespace SigmaERP.vat_tax
             if (ViewState["__WriteAction__"].Equals("0"))
             {
                 btnSave.Enabled = false;
-                btnSave.CssClass = "";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
             }
             else
             {
                 btnSave.Enabled = true;
-                btnSave.CssClass = "Pbutton";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
             }
             btnSave.Text = "Save";
 
@@ -201,11 +217,11 @@ namespace SigmaERP.vat_tax
             {
                 ViewState["__getSL__"] = getSL;
                 ddlCompanyName.SelectedValue = getCompanyId;
-                txtSlabName.Text = gvvatraxrateSettings.Rows[rIndex].Cells[1].Text;
-                txtFromTaka.Text = gvvatraxrateSettings.Rows[rIndex].Cells[2].Text;
-                txttoTaka.Text = gvvatraxrateSettings.Rows[rIndex].Cells[3].Text;
-                txtincometaxrate.Text = gvvatraxrateSettings.Rows[rIndex].Cells[4].Text;
-                txtOrder.Text = gvvatraxrateSettings.Rows[rIndex].Cells[5].Text;
+                txtSlabName.Text = HttpUtility.HtmlDecode(gvvatraxrateSettings.Rows[rIndex].Cells[1].Text).Trim();
+                txtFromTaka.Text = HttpUtility.HtmlDecode(gvvatraxrateSettings.Rows[rIndex].Cells[2].Text).Trim();
+                txttoTaka.Text = HttpUtility.HtmlDecode(gvvatraxrateSettings.Rows[rIndex].Cells[3].Text).Trim();
+                txtincometaxrate.Text = HttpUtility.HtmlDecode(gvvatraxrateSettings.Rows[rIndex].Cells[4].Text).Trim();
+                txtOrder.Text = HttpUtility.HtmlDecode(gvvatraxrateSettings.Rows[rIndex].Cells[5].Text).Trim();
 
 
             }
@@ -218,8 +234,6 @@ namespace SigmaERP.vat_tax
             {
                 if (e.Row.RowType == DataControlRowType.DataRow)
                 {
-                    e.Row.Attributes["onmouseover"] = "javascript:SetMouseOver(this)";
-                    e.Row.Attributes["onmouseout"] = "javascript:SetMouseOut(this)";
                 }
             }
             catch { }
@@ -255,14 +269,14 @@ namespace SigmaERP.vat_tax
             if (ViewState["__WriteAction__"].ToString().Equals("0"))
             {
                 btnSave.Enabled = false;
-                btnSave.CssClass = "";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
 
 
             }
             else
             {
                 btnSave.Enabled = true;
-                btnSave.CssClass = "Pbutton";
+                btnSave.CssClass = "tax-btn tax-btn-primary";
             }
 
         }

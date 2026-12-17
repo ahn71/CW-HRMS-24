@@ -102,6 +102,38 @@ namespace SigmaERP.classes
             catch { }
         }
 
+        // Same as LoadEmpCardNoWithNameByCompanyRShift, but text shows "CardNo (ProximityNo) Name"
+        public static void LoadEmpCardNoProximityWithNameByCompany(DropDownList dl, string CompanyId)
+        {
+            try
+            {
+                dt = new DataTable();
+                sqlDB.fillDataTable("Select Max(SN) as SN, (Convert(nvarchar(50),EmpCardNo)+' ('+ISNULL(EmpProximityNo,'')+') '+EmpName) as EmpCardNo,EmpId From v_Personnel_EmpCurrentStatus where CompanyId='" + CompanyId + "' AND EmpStatus in ('1','8') Group by EmpCardNo,EmpId,EmpName,EmpProximityNo order by EmpCardNo", dt);
+                dl.DataSource = dt;
+                dl.DataTextField = "EmpCardNo";
+                dl.DataValueField = "EmpId";
+                dl.DataBind();
+                dl.Items.Insert(0, new ListItem(string.Empty, "0"));
+            }
+            catch { }
+        }
+
+        // Same as LoadEmpCardNoWithNameByCompanyRShiftForSeperationEmp, but text shows "CardNo (ProximityNo) Name"
+        public static void LoadEmpCardNoProximityWithNameForSeperationEmp(DropDownList dl, string CompanyId, string SeperationMonthYear)
+        {
+            try
+            {
+                dt = new DataTable();
+                sqlDB.fillDataTable("Select Max(s.SN) as SN, (Convert(nvarchar(50),s.EmpCardNo)+' ('+ISNULL(e.EmpProximityNo,'')+') '+s.EmpName) as EmpCardNo,s.EmpId From v_Personnel_EmpSeparation s left join Personnel_EmployeeInfo e on e.EmpId=s.EmpId where s.CompanyId='" + CompanyId + "' AND s.EmpStatus not in ('1','8') AND s.YearMonth='" + SeperationMonthYear + "' Group by s.EmpCardNo,s.EmpId,s.EmpName,e.EmpProximityNo order by s.EmpCardNo", dt);
+                dl.DataSource = dt;
+                dl.DataTextField = "EmpCardNo";
+                dl.DataValueField = "EmpId";
+                dl.DataBind();
+                dl.Items.Insert(0, new ListItem(string.Empty, "0"));
+            }
+            catch { }
+        }
+
         public static void LoadEmpCardNoWithNameByCompanyRShift(DropDownList dl, string CompanyId,string ShiftId)
         {
             try
@@ -394,7 +426,7 @@ namespace SigmaERP.classes
                 string condition = AccessControl.loadEmpCardNumber(CompanyId);
 
                 dt = new DataTable();
-                sqlDB.fillDataTable("Select  (Convert(nvarchar(50),EmpCardNo)+' '+EmpName) as EmpCardNo,(EmpId+'|'+(Convert(nvarchar(50),EmpCardNo))+'|'+convert(varchar(2),EmpTypeId)) as EmpId From v_Personnel_EmpCurrentStatus where IsActive=1 and EmpStatus in ('1','8') and " + condition + " and EmpId not in (select EmpId from Personnel_EmpSeparation where  CompanyId='"+ CompanyId + "' and IsActive=0) order by EmpCardNo", dt);
+                sqlDB.fillDataTable("Select  (Convert(nvarchar(50),EmpCardNo)+' - '+EmpName+case when isnull(EmpProximityNo,'')<>'' then ' ['+EmpProximityNo+']' else '' end) as EmpCardNo,(EmpId+'|'+(Convert(nvarchar(50),EmpCardNo))+'|'+convert(varchar(2),EmpTypeId)) as EmpId From v_Personnel_EmpCurrentStatus where IsActive=1 and EmpStatus in ('1','8') and " + condition + " and EmpId not in (select EmpId from Personnel_EmpSeparation where  CompanyId='"+ CompanyId + "' and IsActive=0) order by EmpCardNo", dt);
                 string jjjj = "Select  (Convert(nvarchar(50),EmpCardNo)+' '+EmpName) as EmpCardNo,(EmpId+'|'+(Convert(nvarchar(50),EmpCardNo))+'|'+convert(varchar(2),EmpTypeId)) as EmpId From v_Personnel_EmpCurrentStatus where IsActive=1 and EmpStatus in ('1','8') and " + condition + " and EmpId not in (select EmpId from Personnel_EmpSeparation where  CompanyId='" + CompanyId + "' and IsActive=0) order by EmpCardNo";
                 dl.DataSource = dt;
                 dl.DataTextField = "EmpCardNo";

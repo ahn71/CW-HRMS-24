@@ -230,7 +230,8 @@ namespace SigmaERP.All_Report
                 else if (query[0].Equals("TodaysAttStatus")) TodaysAttendanceStatus(query[1]);
                 else if (query[0].Equals("DailyMovement")) ShowDailyMovement(query[1] + "-" + query[2] + "-" + query[3], query[4], query[5]);
 
-                else if (query[0].Equals("DailyMovementDateRange")) ShowDailyMovementDateRange(query[1]);
+                else if (query[0].Equals("DailyMovementDateRange")) ShowDailyMovementDateRange(query[1], query.Length > 3 ? query[3] : " Daily Attendance Report");
+                else if (query[0].Equals("DailyMovementBanglaRange")) ShowDailyMovementBangla(query[1].Replace('/', '-'), query[2]);
 
                 else if (query[0].Equals("AttManpowerStatement")) AttManpowerStatement(query[1]);
                 else if (query[0].Equals("ManualAttReprot")) ShowManualAttendanceReport(query[1], query[2]);
@@ -2836,7 +2837,7 @@ namespace SigmaERP.All_Report
         }
 
 
-        private void ShowDailyMovementDateRange(string Date)
+        private void ShowDailyMovementDateRange(string Date, string Title)
         {
             try
             {
