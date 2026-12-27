@@ -216,6 +216,10 @@
                         <asp:BoundField DataField="Total KPI Amount" HeaderText="Total KPI Amount
 " DataFormatString="{0:N2}" HtmlEncode="false" />
                         <asp:BoundField DataField="Absent Deduction" HeaderText="Absent Deduction" DataFormatString="{0:N2}" HtmlEncode="false" />
+                        <%-- agent er jonno late lagbe na
+                        <asp:BoundField DataField="Late Minute" HeaderText="Late (Min)" />
+                        <asp:BoundField DataField="Late Deduction" HeaderText="Late Deduction" DataFormatString="{0:N2}" HtmlEncode="false" />
+                        --%>
                         <asp:BoundField DataField="Return Parcel" HeaderText="Return Parcel  Deduction / Fine
 " DataFormatString="{0:N2}" HtmlEncode="false" />
                         <asp:BoundField DataField="Final Payable Amount" HeaderText="Final Payable Amount" DataFormatString="{0:N2}" HtmlEncode="false" />

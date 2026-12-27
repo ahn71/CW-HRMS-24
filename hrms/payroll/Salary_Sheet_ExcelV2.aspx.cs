@@ -323,6 +323,8 @@ namespace SigmaERP.hrms.payroll
                 dt.Columns.Add("Total OT KPI Amount", typeof(decimal));
                 dt.Columns.Add("Total KPI Amount", typeof(decimal));
                 dt.Columns.Add("Absent Deduction", typeof(decimal));
+                //dt.Columns.Add("Late Minute", typeof(decimal));     // agent er jonno late lagbe na
+                //dt.Columns.Add("Late Deduction", typeof(decimal));
                 dt.Columns.Add("Return Parcel", typeof(decimal));
                 dt.Columns.Add("Final Payable Amount", typeof(decimal));
 
@@ -479,7 +481,8 @@ namespace SigmaERP.hrms.payroll
                 decimal weekendDutyMinutes = GetAttendanceDecimal(attendance, "WeekendDutyMinutes");
                 decimal holidayDutyMinutes = GetAttendanceDecimal(attendance, "HolidayDutyMinutes");
 
-                decimal lateMinutes = GetAttendanceDecimal(attendance, "LateMinutes");
+                // Agent: late deduction lagbe na
+                //decimal lateMinutes = GetAttendanceDecimal(attendance, "LateMinutes");
                 decimal kpiScore = GetAttendanceDecimal(attendance, "KPIScore");
                 decimal returnParcelDeduction = GetAttendanceDecimal(attendance, "ReturnPercelDedc");
 
@@ -501,8 +504,8 @@ namespace SigmaERP.hrms.payroll
                 // Salary for OT Extra Duty
                 decimal otExtraDutyAmount =Math.Round(otMinutes * perMinuteIncome);
 
-                // Late Deduction Amount
-                decimal lateDeductionAmount = lateMinutes * perMinuteIncome;
+                // Late Deduction Amount (agent er jonno lagbe na)
+                //decimal lateDeductionAmount = Math.Round(lateMinutes * perMinuteIncome, 2);
 
                 // KPI Working Hours
                 decimal totalKpiHours = totalWorkingHour + (grantOTMinutes / 60m);
@@ -517,11 +520,11 @@ namespace SigmaERP.hrms.payroll
                 decimal otKpiAmount = otKpiHours * kpiScore;
 
                 // Total Deduction
-                decimal totalDeduction = Col(dr, "AbsentDeduction") + lateDeductionAmount;
+                decimal totalDeduction = Col(dr, "AbsentDeduction"); // + lateDeductionAmount;
 
                 // Final Payable Salary
-                decimal finalPaySalary = Col(dr, "AttendanceBonus") + workingHourSalary + extraDutyAmount
-                    + otExtraDutyAmount + kpiAmount + otKpiAmount - totalDeduction - returnParcelDeduction;
+                decimal finalPaySalary = Math.Round(Col(dr, "AttendanceBonus") + workingHourSalary + extraDutyAmount
+                    + otExtraDutyAmount + kpiAmount + otKpiAmount - totalDeduction - returnParcelDeduction, 2);
                 dt.Rows.Add(
                     EmpIdValue(dr),            // Employee ID
                     dr["EmpName"],              // Employee Name
@@ -548,7 +551,9 @@ namespace SigmaERP.hrms.payroll
                     otKpiAmount,                // OT KPI Amount
                     kpiAmount,                  // KPI Amount
 
-                    Col(dr, "AbsentDeduction"),             // Total Deduction
+                    Col(dr, "AbsentDeduction"),             // Absent Deduction
+                    //lateMinutes,                // Late Minute
+                    //lateDeductionAmount,        // Late Deduction
                     returnParcelDeduction,      // Return Parcel Deduction
 
                     finalPaySalary              // Final Payable Salary
@@ -582,7 +587,7 @@ namespace SigmaERP.hrms.payroll
                 decimal returnParcelDeduction = GetAttendanceDecimal(attendance, "ReturnPercelDedc");
                 decimal extraDutyMinute = GetAttendanceDecimal(attendance, "GrantOTMinutes");  //db  theke asbe 
                 decimal extraDutyMinuteAmount = perMinIncome * extraDutyMinute * 0.65m * 1.5m;
-                decimal totalOtExtraDutyAmount =Math.Round(dailyIncome * 0.65m * 1.5m * ((GetAttendanceDecimal(attendance, "WeekendDutyDays")) + GetAttendanceDecimal(attendance, "HolidayDutyDays")),2);
+                decimal totalOtExtraDutyAmount =Math.Round(dailyIncome * ((GetAttendanceDecimal(attendance, "WeekendDutyDays")) + GetAttendanceDecimal(attendance, "HolidayDutyDays")),2);
 
 
                 decimal absentDeduction =Math.Round( dailyIncome * (Col(dr, "AbsentDay") + Col(dr, "ShortLeave")),2);
