@@ -11,7 +11,7 @@ namespace SigmaERP.hrms.payroll
 {
 
 
-    public partial class promotion_entry
+    public partial class common_increment
     {
     }
 }

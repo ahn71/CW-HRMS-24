@@ -172,12 +172,12 @@ namespace SigmaERP.personnel
                     DataTable dtRunning = new DataTable();
                     if (ddlCardNo.SelectedValue == "0")
                     {
-                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount,FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address,OrderRefNo From v_Promotion_Increment  where UpdateType in('1','2','4') and CompanyId='" + CompanyId + "' order by SN";
+                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount,FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address,OrderRefNo From v_Promotion_Increment  where UpdateType in('1','2','4') and " + classes.commonTask.NotCancelledIncrement + " and CompanyId='" + CompanyId + "' order by SN";
                         sqlDB.fillDataTable(query, dtRunning);
                     }
                     else
                     {
-                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount,FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address,OrderRefNo From v_Promotion_Increment  where UpdateType in('1','2','4') and CompanyId='" + CompanyId + "' and EmpId='" + ddlCardNo.SelectedValue + "' order by SN";
+                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount,FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address,OrderRefNo From v_Promotion_Increment  where UpdateType in('1','2','4') and " + classes.commonTask.NotCancelledIncrement + " and CompanyId='" + CompanyId + "' and EmpId='" + ddlCardNo.SelectedValue + "' order by SN";
                         sqlDB.fillDataTable(query, dtRunning);
                     }
                     Session["__IndivisualIncrementSheet__"] = dtRunning;
@@ -196,13 +196,13 @@ namespace SigmaERP.personnel
                     
                     if (rbEmpList.SelectedValue == "0")
                     {
-                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount, FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address From v_Promotion_Increment  where UpdateType in('1','2','4') and UpdatedDate='" + classes.commonTask.ConvertTo_yyyyMMdd(ddlMonthName.SelectedValue.ToString()) + "' and CompanyId='" + CompanyId + "' order by SN";
+                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount, FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address From v_Promotion_Increment  where UpdateType in('1','2','4') and " + classes.commonTask.NotCancelledIncrement + " and UpdatedDate='" + classes.commonTask.ConvertTo_yyyyMMdd(ddlMonthName.SelectedValue.ToString()) + "' and CompanyId='" + CompanyId + "' order by SN";
 
                         sqlDB.fillDataTable(query, dtRunning);
                     }
                     else
                     {
-                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount, FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address From v_Promotion_Increment  where UpdateType in('1','2','4') and UpdatedDate='" + classes.commonTask.ConvertTo_yyyyMMdd(ddlMonthName.SelectedValue.ToString()) + "' and EmpTypeId=" + rbEmpList.SelectedValue + " and CompanyId='" + CompanyId + "' order by SN";
+                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount, FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address From v_Promotion_Increment  where UpdateType in('1','2','4') and " + classes.commonTask.NotCancelledIncrement + " and UpdatedDate='" + classes.commonTask.ConvertTo_yyyyMMdd(ddlMonthName.SelectedValue.ToString()) + "' and EmpTypeId=" + rbEmpList.SelectedValue + " and CompanyId='" + CompanyId + "' order by SN";
 
                         sqlDB.fillDataTable(query, dtRunning);
                     }
@@ -250,12 +250,12 @@ namespace SigmaERP.personnel
                   DataTable dtRunning = new DataTable();
                   if (ddlCardNo.SelectedValue != "0")
                   {
-                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount,FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address,PreBasicSalary,BasicSalary,PreOthersAllownce,OthersAllownce,PreMedicalAllownce,MedicalAllownce,PreFoodAllownce,FoodAllownce,PreHouseRent,HouseRent,OrderRefNo From v_Promotion_Increment  where UpdateType in('1','2','4') and EmpId='" + ddlCardNo.SelectedValue + "' and CompanyId='" + CompanyId + "' order by SN";
+                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount,FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address,PreBasicSalary,BasicSalary,PreOthersAllownce,OthersAllownce,PreMedicalAllownce,MedicalAllownce,PreFoodAllownce,FoodAllownce,PreHouseRent,HouseRent,OrderRefNo From v_Promotion_Increment  where UpdateType in('1','2','4') and " + classes.commonTask.NotCancelledIncrement + " and EmpId='" + ddlCardNo.SelectedValue + "' and CompanyId='" + CompanyId + "' order by SN";
                       sqlDB.fillDataTable(query, dtRunning);
                   }
                   else
                   {
-                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount,FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address,PreBasicSalary,BasicSalary,PreOthersAllownce,OthersAllownce,PreMedicalAllownce,MedicalAllownce,PreFoodAllownce,FoodAllownce,PreHouseRent,HouseRent,OrderRefNo From v_Promotion_Increment  where UpdateType in('1','2','4') and CompanyId='" + CompanyId + "' order by SN";
+                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount,FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address,PreBasicSalary,BasicSalary,PreOthersAllownce,OthersAllownce,PreMedicalAllownce,MedicalAllownce,PreFoodAllownce,FoodAllownce,PreHouseRent,HouseRent,OrderRefNo From v_Promotion_Increment  where UpdateType in('1','2','4') and " + classes.commonTask.NotCancelledIncrement + " and CompanyId='" + CompanyId + "' order by SN";
 
                       sqlDB.fillDataTable(query, dtRunning);
                   }
@@ -274,12 +274,12 @@ namespace SigmaERP.personnel
                   DataTable dtRunning = new DataTable();
                   if (rbEmpList.SelectedValue == "0")
                   {
-                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount,FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address,PreBasicSalary,BasicSalary,PreOthersAllownce,OthersAllownce,PreMedicalAllownce,MedicalAllownce,PreFoodAllownce,FoodAllownce,PreHouseRent,HouseRent From v_Promotion_Increment  where UpdateType in('1','2','4') and UpdatedDate='" + classes.commonTask.ConvertTo_yyyyMMdd(ddlMonthName.SelectedValue.ToString()) + "'  and CompanyId='" + CompanyId + "' order by SN";
+                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount,FORMAT(UpdatedDate,'dd-MM-yyyy') as EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address,PreBasicSalary,BasicSalary,PreOthersAllownce,OthersAllownce,PreMedicalAllownce,MedicalAllownce,PreFoodAllownce,FoodAllownce,PreHouseRent,HouseRent From v_Promotion_Increment  where UpdateType in('1','2','4') and " + classes.commonTask.NotCancelledIncrement + " and UpdatedDate='" + classes.commonTask.ConvertTo_yyyyMMdd(ddlMonthName.SelectedValue.ToString()) + "'  and CompanyId='" + CompanyId + "' order by SN";
                       sqlDB.fillDataTable(query, dtRunning);
                   }
                   else
                   {
-                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount,EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address,PreBasicSalary,BasicSalary,PreOthersAllownce,OthersAllownce,PreMedicalAllownce,MedicalAllownce,PreFoodAllownce,FoodAllownce,PreHouseRent,HouseRent From v_Promotion_Increment  where UpdateType in('1','2','4') and UpdatedDate='" + classes.commonTask.ConvertTo_yyyyMMdd(ddlMonthName.SelectedValue.ToString()) + "'  and EmpTypeId=" + rbEmpList.SelectedValue + " and CompanyId='" + CompanyId + "' order by SN";
+                        query = "Select EmpName,GrdName,DsgName,DptName,SftName,SubString(EmpCardNo,8,15) as EmpCardNo,FORMAT(EmpJoiningDate,'dd-MM-yyyy') as EmpJoiningDate,PreEmpSalary,PreIncrementAmount,EffectiveMonth,IncrementAmount,EmpPresentSalary,CompanyName,Remarks,Address,PreBasicSalary,BasicSalary,PreOthersAllownce,OthersAllownce,PreMedicalAllownce,MedicalAllownce,PreFoodAllownce,FoodAllownce,PreHouseRent,HouseRent From v_Promotion_Increment  where UpdateType in('1','2','4') and " + classes.commonTask.NotCancelledIncrement + " and UpdatedDate='" + classes.commonTask.ConvertTo_yyyyMMdd(ddlMonthName.SelectedValue.ToString()) + "'  and EmpTypeId=" + rbEmpList.SelectedValue + " and CompanyId='" + CompanyId + "' order by SN";
                       sqlDB.fillDataTable(query, dtRunning);
                   }
                   Session["__IncrementSheetDetails__"] = dtRunning;

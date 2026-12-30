@@ -972,6 +972,13 @@
                                             </li>
                                             <% } %>
 
+                                            <% if (IsRouteExists("leave-root/leave-type-entry"))
+                                                { %>
+                                            <li>
+                                                <a href="leave-root/leave-type-entry" runat="server">Leave Type &amp; Policy</a>
+                                            </li>
+                                            <% } %>
+
                                             <% if (IsRouteExists("leave-root/holiday-settings"))
                                                 { %>
                                             <li class="">

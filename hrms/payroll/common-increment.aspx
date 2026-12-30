@@ -1,4 +1,4 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="common-increment.aspx.cs" Inherits="SigmaERP.hrms.payroll.promotion_entry" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="common-increment.aspx.cs" Inherits="SigmaERP.hrms.payroll.common_increment" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
@@ -73,6 +73,12 @@
             top: 30%;
         }
 
+        /* The label must stay on one line: the theme gives buttons a fixed height */
+        .import-actions .btn {
+            white-space: nowrap;
+            flex-shrink: 0;
+            width: auto;
+        }
     </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
@@ -282,6 +288,19 @@
                                                     </div>
                                                     <%--Close--%>
                                                 </div>
+
+                                                <div class="import-actions d-flex flex-wrap justify-content-end align-items-center gap-2 mb-15">
+                                                    <small class="text-muted">Different increment for each employee?</small>
+                                                    <button type="button" class="btn btn-sm btn-light" onclick="DownloadIncrementTemplate()"><i class="fas fa-file-download"></i>&nbsp;Demo Template</button>
+                                                    <button type="button" class="btn btn-sm btn-primary" id="btnImport" onclick="ChooseImportFile()"><i class="fas fa-file-excel"></i>&nbsp;Import Excel</button>
+                                                    <input type="file" id="fileIncrement" accept=".xlsx,.xls,.csv" style="display: none" />
+                                                </div>
+                                                <div id="importErrors" class="alert alert-danger" style="display: none; max-height: 200px; overflow-y: auto;">
+                                                    <div>
+                                                        <strong>These rows were not imported. Correct them in the file and import again:</strong>
+                                                        <ul id="importErrorList" class="mb-0"></ul>
+                                                    </div>
+                                                </div>
                                                
                                                 <div class="loader-size loaderDaily" style="display:none">
                                                     <div class="dm-spin-dots  dot-size dot-sizedot-sizedot-sizedot-size spin-sm">
@@ -342,6 +361,7 @@
         var AttdMetchin = '<%= Session["__GetAttdMetchinName__"]%>';
         var IsAdministrator = '<%= Session["__GetISAdministetor__"]%>';
         var getEmployeeUrl = `${rootUrl}/api/Salary/Increment/employee`;
+        var ImportIncrementUrl = `${rootUrl}/api/Salary/Increment/import-preview`;
         var PostCommonIncrementURL = `${rootUrl}/api/Salary/common_increment/save`;
 
         var getPerShiftUrl = `${rootUrl}/api/Roster/permanent-shift?CompanyId=${CompanyID}`;
@@ -686,13 +706,12 @@
         });
 
 
-        function getSelectedUnitQuery() {
+        function getSelectedUnitIds() {
             return $('.unitCheckbox:checked')
                 .map(function () {
-                    return 'UnitIds=' + $(this).val();
+                    return Number($(this).val());
                 })
-                .get()
-                .join('&');
+                .get();
         }
 
         function showAttendanceHideEmployee() {
@@ -812,7 +831,11 @@
             if (!isValid) {
                 return;
             }
-              $('.loaderDaily').show();
+            // A new search starts with nothing selected, so amounts of an older search can never be saved
+            clearEmployeeTable();
+            $('#importErrors').hide();
+            $('.loaderDaily').show();
+            $('#btnSearch, #btnProcessing, #btnImport').prop('disabled', true);
             // --- Get other data ---
             const deptIds = getSelectedDepartmentQuery();
             const shiftIds = getSelectedShiftIdsQuery();
@@ -828,33 +851,195 @@
                 empCard: empCardNo || "",
                 deptIds: deptIds.length > 0 ? deptIds : [""],
                 shiftIds: shiftIds.length > 0 ? shiftIds : [""],
-                empType: empTypeIds.length > 0 ? empTypeIds.map(Number) : [] 
+                empType: empTypeIds.length > 0 ? empTypeIds.map(Number) : [],
+                unitIds: getSelectedUnitIds() 
             };
 
-            console.log("POST BODY:", postData);
-
             // --- Call API ---
-            const url = getEmployeeUrl;
-            ApiCallPost(url, token, postData)
+            IncrementPost(getEmployeeUrl, postData)
                 .then(response => {
-                    if (response.statusCode === 200) {
-                        bindTableData(response.data);
-                        $('.loaderDaily').hide();
-                        $('#alertContainer').hide();
-                    } else {
-                        console.error("API Error:", response.message);
-                        bindTableData([]);
-                        $('.loaderDaily').hide();
-                    }
+                    lastSearch = { date: effectiveDate, incrementOn: incrementOn, incrementPer: parseFloat(incrementPer) };
+                    bindTableData(response.data);
+                    $('#alertContainer').hide();
                 })
                 .catch(error => {
-                    console.error("Network Error:", error);
-                    bindTableData([]);
-                     $('.loaderDaily').hide();
+                    console.error("Employee search failed:", error);
+                    Swal.fire({ icon: 'warning', title: 'Warning', text: error.message });
+                })
+                .finally(() => {
+                    $('.loaderDaily').hide();
+                    $('#btnSearch, #btnProcessing, #btnImport').prop('disabled', false);
                 });
         }
 
+        // --- Excel import ---
+        const importColumns = ['Employee ID', 'Increment On', 'Increment Value'];
 
+        function DownloadIncrementTemplate() {
+            const sheet = XLSX.utils.aoa_to_sheet([
+                ['Employee ID', 'Employee Name', 'Increment On', 'Increment Value'],
+                ['SAMPLE-1', 'Example, delete this row', 'Gross', 5],
+                ['SAMPLE-2', 'Example, delete this row', 'Basic', 10],
+                ['SAMPLE-3', 'Example, delete this row', 'Amount', 1500]
+            ]);
+            sheet['!cols'] = [{ wch: 20 }, { wch: 28 }, { wch: 14 }, { wch: 16 }];
+
+            const help = XLSX.utils.aoa_to_sheet([
+                ['Column', 'Required', 'What to write'],
+                ['Employee ID', 'Yes', 'The Employee ID shown in the employee list'],
+                ['Employee Name', 'No', 'Only for your own reference'],
+                ['Increment On', 'Yes', 'Gross = % of gross salary, Basic = % of basic salary, Amount = fixed amount'],
+                ['Increment Value', 'Yes', 'For Gross or Basic: the percentage (5 means 5%). For Amount: the amount to add to the gross salary'],
+                [],
+                ['Write one row per employee in the "Increment" sheet and delete the example rows.'],
+                ['The Effective Date is selected on the page, not in this file.']
+            ]);
+            help['!cols'] = [{ wch: 18 }, { wch: 10 }, { wch: 95 }];
+
+            const book = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(book, sheet, 'Increment');
+            XLSX.utils.book_append_sheet(book, help, 'Instructions');
+            XLSX.writeFile(book, 'Common_Increment_Template.xlsx');
+        }
+
+        function ChooseImportFile() {
+            $('#txtEffectiveDateError').text('');
+            if (!$('#txtEffectiveDate').val()) {
+                $('#txtEffectiveDateError').text('Effective Date is required').css('color', 'red');
+                return;
+            }
+            $('#fileIncrement').val('').trigger('click');   // cleared, so the same corrected file can be chosen again
+        }
+
+        $('#fileIncrement').on('change', function () {
+            const file = this.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => ImportIncrementFile(e.target.result);
+            reader.onerror = () => Swal.fire({ icon: 'error', title: 'Import Failed', text: 'The file could not be read.' });
+            reader.readAsArrayBuffer(file);
+        });
+
+        // Reads the first sheet; throws a message for the user when it does not have the template's columns
+        function readIncrementRows(content) {
+            let sheet;
+            try {
+                const book = XLSX.read(new Uint8Array(content), { type: 'array' });
+                sheet = book.Sheets[book.SheetNames[0]];
+            } catch (error) {
+                throw new Error('The file could not be read. Please use an Excel file (.xlsx, .xls) or .csv.');
+            }
+            if (!sheet || !sheet['!ref']) throw new Error('The file is empty.');
+
+            const range = XLSX.utils.decode_range(sheet['!ref']);
+            const cellAt = (r, c) => {
+                const cell = sheet[XLSX.utils.encode_cell({ r: r, c: c })];
+                return cell && cell.t !== 'e' && cell.v !== undefined ? cell : { v: '', w: '' };
+            };
+            const normalize = text => String(text).toLowerCase().replace(/[^a-z]/g, '');
+
+            const columnOf = {};
+            for (let c = range.s.c; c <= range.e.c; c++) columnOf[normalize(cellAt(range.s.r, c).v)] = c;
+            const missing = importColumns.filter(name => columnOf[normalize(name)] === undefined);
+            if (missing.length) throw new Error(`Column not found in the first row: ${missing.join(', ')}. Please use the Demo Template.`);
+            const [cardCol, onCol, valueCol] = importColumns.map(name => columnOf[normalize(name)]);
+
+            const rows = [];
+            for (let r = range.s.r + 1; r <= range.e.r; r++) {
+                const card = String(cellAt(r, cardCol).v).trim();
+                const incrementOn = String(cellAt(r, onCol).v).trim();
+                const valueCell = cellAt(r, valueCol);
+                const valueText = String(valueCell.v).trim();
+                if (!card && !incrementOn && !valueText) continue;
+
+                // A cell formatted as 5% holds 0.05
+                const isPercentCell = typeof valueCell.v === 'number' && String(valueCell.w).includes('%');
+                let value = isPercentCell ? Math.round(valueCell.v * 1e8) / 1e6 : Number(valueText.replace(/,/g, '').replace(/%$/, '') || NaN);
+                if (incrementOn.toLowerCase() === 'amount' && (isPercentCell || valueText.endsWith('%'))) value = NaN;
+
+                rows.push({ rowNo: r + 1, empCard: card, incrementOn: incrementOn, incrementValue: Number.isFinite(value) ? value : null });
+            }
+            if (!rows.length) throw new Error('The file has no rows.');
+            return rows;
+        }
+
+        async function ImportIncrementFile(content) {
+            const effectiveDate = $('#txtEffectiveDate').val();
+            let rows;
+            try {
+                rows = readIncrementRows(content);
+            } catch (error) {
+                Swal.fire({ icon: 'warning', title: 'Import Failed', text: error.message });
+                return;
+            }
+
+            clearEmployeeTable();
+            $('#importErrors').hide();
+            $('.loaderDaily').show();
+            $('#btnSearch, #btnProcessing, #btnImport').prop('disabled', true);
+            try {
+                const response = await IncrementPost(ImportIncrementUrl, { date: effectiveDate, companyId: CompanyID, rows: rows });
+                const employees = response.data.employees;
+                const errors = response.data.errors;
+
+                lastSearch = { date: effectiveDate, imported: true };
+                employees.filter(emp => !emp.incrementError).forEach(emp => selectedEmployees.set(emp.empId, toIncrementItem(emp)));
+                if (employees.length) bindTableData(employees);
+                $('#alertContainer').toggle(!employees.length);
+
+                $('#importErrorList').empty().append(errors.map(x =>
+                    $('<li>').text(`Row ${x.rowNo}${x.empCard ? ' (' + x.empCard + ')' : ''}: ${x.message}`)[0]));
+                $('#importErrors').toggle(errors.length > 0);
+
+                const problems = rows.length - selectedEmployees.size;
+                Swal.fire({
+                    icon: problems ? 'warning' : 'success',
+                    title: `${selectedEmployees.size} employee(s) ready`,
+                    text: (problems ? `${problems} row(s) have a problem, see the red text. ` : '')
+                        + (selectedEmployees.size ? 'Nothing is saved yet. Check the new salaries, then press Save.' : '')
+                });
+            } catch (error) {
+                Swal.fire({ icon: 'error', title: 'Import Failed', text: error.message });
+            } finally {
+                $('.loaderDaily').hide();
+                $('#btnSearch, #btnProcessing, #btnImport').prop('disabled', false);
+            }
+        }
+
+        // Rejects with the API's own message, so the caller can always hide its loader
+        function IncrementPost(url, body) {
+            return new Promise(function (resolve, reject) {
+                $.ajax({
+                    url: url,
+                    type: 'POST',
+                    dataType: 'json',
+                    contentType: 'application/json',
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    data: JSON.stringify(body),
+                    success: function (data) {
+                        if (data && data.statusCode === 200) resolve(data);
+                        else reject(new Error((data && data.message) || 'Something went wrong.'));
+                    },
+                    error: function (xhr) {
+                        let message = 'Unable to reach the server. Please try again.';
+                        if (xhr.status === 401) message = 'Your session has expired. Please log in again.';
+                        else if (xhr.responseJSON && xhr.responseJSON.message) message = xhr.responseJSON.message;
+                        else if (xhr.status) message = 'Something went wrong. Please try again.';
+                        reject(new Error(message));
+                    }
+                });
+            });
+        }
+
+        // The inputs the table on screen was calculated with
+        let lastSearch = null;
+
+        function clearEmployeeTable() {
+            allEmployeeData = [];
+            selectedEmployees.clear();
+            lastSearch = null;
+            $('.adv-table').html('');
+        }
 
         let allEmployeeData = [];
         // Change from Set to Map to store full data
@@ -872,21 +1057,23 @@
             $table.html('');
             data.forEach((row, index) => {
                 row.serial = index + 1;
+                row.incrementText = row.incrementOn === 'Amount' ? row.incrementPer : `${row.incrementPer}% of ${row.incrementOn}`;
                 row.userImage = null;
-                const userImage = row.userPicture || defaultImage;
+                const userImage = row.empPicture || defaultImage;
                 row.userImage = `
             <div class="user-details-container d-flex align-items-center">
-                <img src="${userImage}" alt="User Image" class="user-image" style="width: 25px; height: 25px; margin-right: 10px;">
+                <img src="${userImage}" onerror="this.onerror=null;this.src='${defaultImage}'" alt="User Image" class="user-image" style="width: 25px; height: 25px; margin-right: 10px;">
                 <div>
                     <a href="javascript:void(0)" class="user-name" data-id="${row.empId}">${row.empName}</a>
                     <div class="user-role">${row.departmentName}, ${row.designationName}</div>
+                    ${row.incrementError ? `<div style="color:red">${row.incrementError}</div>` : ''}
                 </div>
             </div>
         `.trim();
 
                 row.select = `
             <input type="checkbox" class="EmployeerowCheckbox" data-id="${row.empId}" value="${row.empId}"
-                ${selectedEmployees.has(row.empId) ? 'checked' : ''} />
+                ${selectedEmployees.has(row.empId) ? 'checked' : ''} ${row.incrementError ? 'disabled' : ''} />
         `;
             });
 
@@ -907,6 +1094,7 @@
                 { name: "empPresentSalary", title: "Salary", className: "userDatatable-content" },
                 { name: "basicSalary", title: "Basic", className: "userDatatable-content" },
                 { name: "houseRent", title: "House", className: "userDatatable-content" },
+                { name: "incrementText", title: "Increment", className: "userDatatable-content" },
                 { name: "newGrossSalary", title: "New Salary", className: "userDatatable-content" },
                 { name: "newBasicSalary", title: "New Basic", className: "userDatatable-content" },
                 { name: "newHouseRent", title: "New House", className: "userDatatable-content" }
@@ -919,7 +1107,7 @@
                     filtering: { enabled: false },
                     paging: { enabled: true, size: 10 },
                     sorting: true
-                }).on('postinit.ft.table', function () {
+                }).off('postinit.ft.table').on('postinit.ft.table', function () {
                     $('.footable-loader').hide();
                     updateSelectAllCheckbox();
                 });
@@ -929,25 +1117,34 @@
             }
         }
 
-        // Select All
+        // Employees whose new salary could be calculated
+        function getSelectableEmployees() {
+            return allEmployeeData.filter(emp => !emp.incrementError);
+        }
+
+        function toIncrementItem(emp) {
+            return {
+                empId: emp.empId,
+                empType: emp.empTyp,
+                companyId: emp.companyId,
+                empPresentSalary: emp.newGrossSalary,
+                basicSalary: emp.newBasicSalary,
+                medicalAllowance: emp.newMedicalAllownce,
+                foodAllowance: emp.newFoodAllownce,
+                conveyanceAllowance: emp.newConvenceAllownce,
+                houseRent: emp.newHouseRent,
+                updatedDate: emp.effectiveDate,
+                incrementOn: emp.incrementOn,
+                incrementPer: emp.incrementPer
+            };
+        }
+
         // Select All
         $(document).on('change', '#selectAllEmployee', function () {
             const isChecked = $(this).is(':checked');
-            allEmployeeData.forEach(emp => {
+            getSelectableEmployees().forEach(emp => {
                 if (isChecked) {
-                    selectedEmployees.set(emp.empId, {
-                        empId: emp.empId,
-                        empType: emp.empTyp,
-                        companyId: emp.companyId,
-                        type: 'Increment',
-                        empPresentSalary: emp.newGrossSalary,
-                        basicSalary: emp.newBasicSalary,
-                        medicalAllowance: emp.newMedicalAllownce,
-                        foodAllowance: emp.newFoodAllownce,
-                        conveyanceAllowance: emp.newConvenceAllownce,
-                        houseRent: emp.newHouseRent,
-                        updatedDate: emp.effectiveDate
-                    });
+                    selectedEmployees.set(emp.empId, toIncrementItem(emp));
                 } else {
                     selectedEmployees.delete(emp.empId);
                 }
@@ -960,20 +1157,8 @@
             const empId = $(this).val();
             const empData = allEmployeeData.find(emp => emp.empId === empId);
 
-            if ($(this).is(':checked')) {
-                selectedEmployees.set(empId, {
-                    empId: empData.empId,
-                    empType: empData.empTyp,
-                    companyId: empData.companyId,
-                    type: 'Increment',
-                    empPresentSalary: empData.newGrossSalary,
-                    basicSalary: empData.newBasicSalary,
-                    medicalAllowance: empData.newMedicalAllownce,
-                    foodAllowance: empData.newFoodAllownce,
-                    conveyanceAllowance: empData.newConvenceAllownce,
-                    houseRent: empData.newHouseRent,
-                    updatedDate: empData.effectiveDate
-                });
+            if (empData && $(this).is(':checked')) {
+                selectedEmployees.set(empId, toIncrementItem(empData));
             } else {
                 selectedEmployees.delete(empId);
             }
@@ -982,19 +1167,9 @@
         });
 
         function updateSelectAllCheckbox() {
-            const allIds = allEmployeeData.map(emp => emp.empId);
-            const isAllSelected = allIds.every(id => selectedEmployees.has(id));
+            const selectable = getSelectableEmployees();
+            const isAllSelected = selectable.length > 0 && selectable.every(emp => selectedEmployees.has(emp.empId));
             $('#selectAllEmployee').prop('checked', isAllSelected);
-        }
-
-        // Get query string of selected employees (or full data)
-        function getSelectedEmployeeQuery() {
-            return Array.from(selectedEmployees.values()).map(emp => `empIds=${emp.empId}`).join('&');
-        }
-
-        // If you need the full data instead of query
-        function getSelectedEmployeeData() {
-            return Array.from(selectedEmployees.values());
         }
 
         let pollingInterval;
@@ -1009,6 +1184,21 @@
                 });
                 return;
             }
+
+            // The table still shows the amounts of the last search
+            if (!lastSearch
+                || lastSearch.date !== $('#txtEffectiveDate').val()
+                || (!lastSearch.imported && (lastSearch.incrementOn !== $('#ddlIncrementOn').val()
+                    || lastSearch.incrementPer !== parseFloat($('#txtIncrementPers').val())))) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Search Again',
+                    text: 'Effective Date, Increment On or Increment % was changed after the search. Please search or import again before saving.'
+                });
+                return;
+            }
+
+            $('#btnSearch, #btnProcessing, #btnImport').prop('disabled', true);
 
             const progressSection = document.getElementById("progress-section");
             const progressBar = document.getElementById("progress-bar");
@@ -1028,34 +1218,31 @@
                 medicalAllowance: parseFloat(emp.medicalAllowance) || 0,
                 foodAllowance: parseFloat(emp.foodAllowance) || 0,
                 conveyanceAllowance: parseFloat(emp.conveyanceAllowance) || 0,
-                houseRent: parseFloat(emp.houseRent) || 0
+                houseRent: parseFloat(emp.houseRent) || 0,
+                incrementOn: emp.incrementOn,
+                incrementPer: emp.incrementPer
             }));
 
             try {
-                const response = await ApiCallPostForProgress(PostCommonIncrementURL, token, JSON.stringify(payload));
+                const url = `${PostCommonIncrementURL}?connectionId=${encodeURIComponent(connection.connectionId || '')}`;
+                const response = await IncrementPost(url, payload);
 
-                if (response.statusCode === 200) {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Success',
-                        text: 'All employee increments processed successfully.'
-                    });
-                } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: response.message || 'Error processing increments.'
-                    });
-                }
-            } catch (error) {
-                console.error("Error:", error);
+                // Saved: the amounts on screen are old now
+                clearEmployeeTable();
+                $('#alertContainer').show();
+
+                const hasSkipped = /skipped/i.test(response.message);
                 Swal.fire({
-                    icon: 'error',
-                    title: 'Network Error',
-                    text: 'Unable to process increments at this time.'
+                    icon: hasSkipped ? 'warning' : 'success',
+                    title: hasSkipped ? 'Partially Completed' : 'Success',
+                    text: response.message
                 });
+            } catch (error) {
+                console.error("Increment save failed:", error);
+                Swal.fire({ icon: 'error', title: 'Error', text: error.message });
             } finally {
                 progressSection.style.display = "none";
+                $('#btnSearch, #btnProcessing, #btnImport').prop('disabled', false);
             }
         }
 

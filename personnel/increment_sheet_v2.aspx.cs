@@ -361,7 +361,7 @@ namespace SigmaERP.personnel
                     }
                     condition += " FORMAT(cs.UpdatedDate, 'yyyy-MM')='" + effectiveDate + "'";
                 }
-                condition += " and ( cs.UpdateType in(3,4) )";
+                condition += " and ( cs.UpdateType in(3,4) ) and " + commonTask.NotCancelledIncrement.Replace("Remarks", "cs.Remarks");
 
 
                 //string query = @"select ROW_NUMBER() OVER (ORDER BY " + ordering + @") AS [SL], UpdateType,cs.PreDsgId, cs.DsgId, SUBSTRING(ei.EmpCardNo,8,6)+' ('+ei.EmpProximityNo+')' as [Emp. Card],ei.EmpName as [Name], convert(varchar(10),ei.EmpJoiningDate,105) as [Joining Date],pDpt.DptName as [Pre. Department],pDsg.DsgName as [Pre. Designation],cs.PreGrdName as [Pre. Grade] 
@@ -443,6 +443,8 @@ namespace SigmaERP.personnel
                 {
                     condition += " and   ecs.UpdateType in(1)";
                 }
+
+                condition += " and " + commonTask.NotCancelledIncrement.Replace("Remarks", "ecs.Remarks");
 
                 //string query = "select ecs.UpdateType,case when ecs.UpdateType=1 then 'Common' else 'Special' end as IncrementType, ecs.EmpTypeId, ecs.EmpId,SubString(ecs.EmpCardNo,8,16)+' ('+EmpProximityNo+')' EmpCardNo, ei.EmpId,ei.EmpName,hd.DptId,hd.DptName,ecs.EffectiveMonth,hdgs.DsgName,ei.EmpJoiningDate, ecs.PreEmpSalary,ecs.EmpPresentSalary,ecs.PreIncrementAmount,ecs.IncrementAmount,ecs.PreBasicSalary,ecs.BasicSalary, ecs.PreMedicalAllownce,'" + effectiveMonths + "' as n_EffecctiveMonth,ecs.CommonIncrementMonth,ecs.MedicalAllownce,ecs.PreFoodAllownce, ecs.FoodAllownce, ecs.PreConvenceAllownce, ecs.ConvenceAllownce, ecs.PreHouseRent,ecs.HouseRent, ecs.PreTechnicalAllownce,ecs.TechnicalAllownce, ecs.IncrementMonth,ecs.IsActive from Personnel_EmployeeInfo ei inner join Personnel_EmpCurrentStatus ecs on ei.EmpId=ecs.EmpId inner join HRD_Designation hdgs on ecs.DsgId=hdgs.DsgId inner join HRD_Department hd on ecs.DptId=hd.DptId where " + condition + " ORDER BY " + ordering;
                 //string query = @"select ROW_NUMBER() OVER (ORDER BY " + ordering + @") AS [SL],SubString(ecs.EmpCardNo,8,16)+' ('+EmpProximityNo+')' as [Emp. Card], ei.EmpName as [Name],hd.DptName as [Department],hdgs.DsgName as [Designation],convert(varchar(10),ei.EmpJoiningDate,105) as [Joining Date],ecs.PreBasicSalary as [Pre. Basic],ecs.PreHouseRent as [Pre. House Rent],ecs.PreEmpSalary as [Pre. Gross],ecs.UpdateType,case when ecs.UpdateType=1 then 'Common' else 'Special' end as [Increment Type],FORMAT (IncrementMonth,'MMMM-yyyy') as [Increment Month],FORMAT (CommonIncrementMonth,'MMMM-yyyy') as [Increment Month (Common)],ecs.IncrementAmount as [Increment Amount],ecs.BasicSalary as [New Basic],ecs.HouseRent as [New House Rent],ecs.EmpPresentSalary as [New Gross] from Personnel_EmployeeInfo ei inner join Personnel_EmpCurrentStatus ecs on ei.EmpId=ecs.EmpId inner join HRD_Designation hdgs on ecs.DsgId=hdgs.DsgId inner join HRD_Department hd on ecs.DptId=hd.DptId where " + condition + " ORDER BY " + ordering;

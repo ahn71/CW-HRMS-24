@@ -1,130 +1,84 @@
-﻿<%@ Page Title="Promotion Sheet" Language="C#" MasterPageFile="~/personnel_NestedMaster.Master" AutoEventWireup="true" CodeBehind="promotion_sheet.aspx.cs" Inherits="SigmaERP.personnel.promotion_sheet" %>
+﻿<%@ Page Title="Promotion Report" Language="C#" MasterPageFile="~/hrms/HRMS.Master" AutoEventWireup="true" CodeBehind="promotion_sheet.aspx.cs" Inherits="SigmaERP.personnel.promotion_sheet" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <%-- Same look as hrms/payroll/promotion-entry.aspx --%>
+    <style>
+        .w-100 { width: 100%; }
+        .justify-between { justify-content: space-between; }
+        .me-2 { margin-right: 0.5rem; }
+        i { margin-right: 0 !important; }
+        label { margin-left: 0 !important; margin-bottom: 3px; }
+        .form-control { height: 40px !important; }
+        .swal2-container { z-index: 99999 !important; }
+        .emp-type-list { list-style: none; padding: 0; margin: 0; }
+        .emp-type-list li { padding: 5px 0; }
+        .emp-type-list label { margin-left: 8px !important; cursor: pointer; }
+    </style>
 </asp:Content>
-<asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-   <div class="row">
-                  <div class="col-md-12 ds_nagevation_bar">
-               <div style="margin-top: 5px">
-                   <ul>
-                       <li><a href="/default.aspx">Dashboard</a></li>
-                       
-                       <li> <a class="seperator" href="#"></a>/</li>                  
-                         <li><a href="<%= Session["__topMenuforSalary__"] %>">Salary</a></li>
-                        <li> <a class="seperator" href="#"></a>/</li>
-                       <li> <a href="#" class="ds_negevation_inactive Pactive">Promotion Sheet</a></li>
-                   </ul>               
-             </div>
-          
-             </div>
-       </div>
-   <asp:ScriptManager ID="ScriptManager1" runat="server"></asp:ScriptManager>
-<asp:UpdatePanel ID="uplMessage" runat="server" >
-    <ContentTemplate><p class="message"  id="lblMessage" clientidmode="Static" runat="server"></p></ContentTemplate>
-</asp:UpdatePanel>
-    <asp:UpdatePanel runat="server" ID="up1">
-        <Triggers>
-            <asp:AsyncPostBackTrigger ControlID="ddlCompany" />
-        </Triggers>
-        <ContentTemplate>
-          <div class="main_box Mbox">
-        <div class="main_box_header PBoxheader">
-            <h2>Promotion Sheet</h2>
-        </div>
-    	<div class="main_box_body Pbody">
-            <div class="main_box_content">
-                        <div class="punishment_against">
-<h1  runat="server" visible="false" id="WarningMessage"  style="color:red; text-align:center"></h1>        
-
-                            <table runat="server" visible="true" id="tblGenerateType" class="employee_table">
-                                <tr id="trCompanyName" runat="server">
-                                    <td>Company
-                                    </td>
-                                    <td>
-                                    </td>
-                                    <td>
-                                        <asp:DropDownList ID="ddlCompany" ClientIDMode="Static" CssClass="form-control select_width" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCompany_SelectedIndexChanged">
-                                        </asp:DropDownList>
-                                    </td>
-                                </tr>
-                                <tr>
-                                     <td>
-                                         Type
-                                    </td>
-                                    <td></td>
-                                    <td>
-                                       <asp:RadioButtonList ID="rbEmpList" runat="server" RepeatDirection="Horizontal" AutoPostBack="True"></asp:RadioButtonList>
-                                    </td>
-                                </tr>
-                                                  
-                                    <tr>
-                                        <td>Month   
-                                        </td>
-                                        <td>
-                                        </td>
-                                        <td >
-                                            <asp:DropDownList ID="ddlMonthName" ClientIDMode="Static" CssClass="form-control select_width" runat="server" AutoPostBack="false">
-                                            </asp:DropDownList>
-                                        </td>
-                                    </tr>
-                               
-                            </table>
-                        </div>
-                        <div id="divdepartment" runat="server" visible="false" class="id_card">
-                            <div class="id_card_left">
-                                <p>Available Departments</p>
-                                <asp:ListBox ID="lstAll" runat="server" CssClass="lstdata" SelectionMode="Multiple"></asp:ListBox>
+<asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
+    <asp:ScriptManager ID="ScriptManager1" runat="server"></asp:ScriptManager>
+    <div class="mt-1">
+        <div class="products_page product_page--grid mb-30">
+            <div class="container-fluid">
+                <div class="row justify-content-center">
+                    <div class="col-lg-3 col-sm-12 mb-lg-0 mb-30">
+                        <div class="card">
+                            <div id="toggleEmpType" class="card-header px-20 py-15" style="cursor: pointer;">
+                                <h6 class="d-flex justify-between align-items-center fw-500 w-100">
+                                    <span class="d-flex align-items-center" style="font-size: 16px; color: black;">
+                                        <img src="/hrms/img/svg/sliders.svg" alt="sliders" class="me-2" style="height: 16px; width: 16px;">
+                                        Filter by EmpType
+                                    </span>
+                                    <i id="arrowIconEmpType" class="fas fa-chevron-down"></i>
+                                </h6>
                             </div>
-                            <div class="id_card_center">
-                                <table class="employee_table">
-                                    <tr>
-                                        <td>
-                                            <asp:Button ID="btnAddItem" Class="arrow_button" runat="server" Text=">" OnClick="btnAddItem_Click" />
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            <asp:Button ID="btnAddAllItem" Class="arrow_button" runat="server" Text=">>" OnClick="btnAddAllItem_Click" />
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            <asp:Button ID="btnRemoveItem" Class="arrow_button" runat="server" Text="<" OnClick="btnRemoveItem_Click" />
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            <asp:Button ID="btnRemoveAllItem" Class="arrow_button" runat="server" Text="<<" OnClick="btnRemoveAllItem_Click" />
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
-                            <div class="id_card_right">
-                                <p>Selected Departments</p>
-                                <asp:ListBox ID="lstSelected" SelectionMode="Multiple" CssClass="lstdata" ClientIDMode="Static" runat="server"></asp:ListBox>
+                            <div class="card-body" id="empTypeBody">
+                                <asp:RadioButtonList ID="rbEmpList" runat="server" RepeatLayout="UnorderedList" CssClass="emp-type-list"></asp:RadioButtonList>
                             </div>
                         </div>
-
-                        <div class="punishment_button_area">
-                            <table class="emp_button_table">
-                                <tbody>
-                                    <tr>
-                                        <th>
-                                            <asp:Button ID="btnpreview" CssClass="Pbutton" runat="server" ClientIDMode="Static" Text="Preview" OnClick="btnpreview_Click" /></th>
-                                        <th>
-                                            <asp:Button ID="btnClose" CssClass="Pbutton" Text="Close" PostBackUrl="~/personnel_defult.aspx" runat="server" /></th>
-                                    </tr>
-                                </tbody>
-                            </table>
+                    </div>
+                    <div class="col-lg-9 mt-xl-0 mt-lg-30">
+                        <div class="card">
+                            <div class="card-body position-relative" style="padding-top: 15px !important;">
+                                <div class="userDatatable adv-table-table global-shadow border-light-0 w-100">
+                                    <h6 class="mb-15">Promotion Report Panel</h6>
+                                    <asp:UpdatePanel ID="up1" runat="server">
+                                        <ContentTemplate>
+                                            <div class="row g-3 align-items-end">
+                                                <div class="col-lg-4 mb-10">
+                                                    <label for="ddlCompany" class="color-dark fs-14 fw-500">Company</label>
+                                                    <asp:DropDownList ID="ddlCompany" ClientIDMode="Static" CssClass="form-control ih-medium ip-gray radius-xs b-light" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCompany_SelectedIndexChanged"></asp:DropDownList>
+                                                </div>
+                                                <div class="col-lg-4 mb-10">
+                                                    <label for="ddlMonthName" class="color-dark fs-14 fw-500">Month <span class="text-danger">*</span></label>
+                                                    <asp:DropDownList ID="ddlMonthName" ClientIDMode="Static" CssClass="form-control ih-medium ip-gray radius-xs b-light" runat="server"></asp:DropDownList>
+                                                </div>
+                                                <div class="col-lg-4 mb-10">
+                                                    <asp:Button ID="btnpreview" ClientIDMode="Static" CssClass="btn btn-primary w-100" Style="height: 40px;" runat="server" Text="Preview" OnClick="btnpreview_Click" />
+                                                </div>
+                                            </div>
+                                        </ContentTemplate>
+                                    </asp:UpdatePanel>
+                                    <div class="alert alert-info text-center mt-3" role="alert">
+                                        <strong>Note:</strong>&nbsp;Select a month and preview. The report opens in a new tab.
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-
                     </div>
                 </div>
             </div>
-        </ContentTemplate>
-    </asp:UpdatePanel>
+        </div>
+    </div>
     <script type="text/javascript">
         function goToNewTabandWindow(url) {
             window.open(url);
         }
+        function showWarning(text) {
+            Swal.fire({ icon: 'warning', title: 'Warning', text: text });
+        }
+        $('#toggleEmpType').on('click', function () {
+            $('#empTypeBody').toggle();
+            $('#arrowIconEmpType').toggleClass('fa-chevron-down fa-chevron-up');
+        });
     </script>
 </asp:Content>

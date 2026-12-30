@@ -1589,11 +1589,15 @@ WHERE Sheet = '" + Sheet + @"' and IsActive = 1 and
         //    }
         //    catch { }
         //}
+        // Future dated rows that were replaced or skipped never became a salary (see CommonIncrementRow in the API)
+        public const string NotCancelledIncrement = "ISNULL(Remarks,'') not in('Common Increment Superseded','Common Increment Skipped','Promotion/Increment Superseded','Promotion/Increment Skipped')";
+
         public static void LoadMonthForPromotion(DropDownList dl, string CompanyId)
         {
             try
             {
-                sqlCmd = "SELECT DISTINCT CASE  WHEN EffectiveMonth IS NULL OR UpdatedDate = '' THEN NULL  ELSE FORMAT(UpdatedDate, 'MMM-yyyy') END AS MonthName, UpdatedDate as EffectiveMonth FROM v_Promotion_Increment WHERE UpdateType in('3', '4') AND CompanyId = '"+ CompanyId + "'";
+                // One item per month, by effective date: EffectiveMonth is empty for promotions saved from the HRMS page
+                sqlCmd = "SELECT FORMAT(MonthStart, 'MMM-yyyy') AS MonthName, FORMAT(MonthStart, 'yyyy-MM-dd') AS EffectiveMonth FROM (SELECT DISTINCT DATEFROMPARTS(YEAR(UpdatedDate), MONTH(UpdatedDate), 1) AS MonthStart FROM v_Promotion_Increment WHERE UpdateType in('3', '4') AND UpdatedDate IS NOT NULL AND " + NotCancelledIncrement + " AND CompanyId = '" + CompanyId + "') m ORDER BY MonthStart DESC";
         //        sqlCmd = @"SELECT DISTINCT CASE 
         //WHEN EffectiveMonth IS NULL OR EffectiveMonth = '' THEN NULL  
         //ELSE FORMAT(TRY_CONVERT(DATETIME, CONCAT(SUBSTRING(EffectiveMonth, 4, 4), '-', SUBSTRING(EffectiveMonth, 1, 2), '-01')), 'MMM-yyyy' ) END AS MonthName, EffectiveMonth, SUBSTRING(EffectiveMonth, 4, 4) AS YearPart, SUBSTRING(EffectiveMonth, 1, 2) AS MonthPart FROM v_Promotion_Increment WHERE TypeOfChange = 'p' AND CompanyId = '"+CompanyId+"' AND (EffectiveMonth IS NOT NULL AND EffectiveMonth != '') AND FORMAT(TRY_CONVERT(DATETIME, CONCAT(SUBSTRING(EffectiveMonth, 4, 4), '-', SUBSTRING(EffectiveMonth, 1, 2), '-01')), 'MMM-yyyy') IS NOT NULL ORDER BY YearPart DESC, MonthPart DESC";

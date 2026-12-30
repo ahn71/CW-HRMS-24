@@ -1907,6 +1907,7 @@
     <Content Include="hrms\Leave\leaveApplication.aspx" />
     <Content Include="hrms\Leave\leaveApprove.aspx" />
     <Content Include="hrms\Leave\leaveConfiguration.aspx" />
+    <Content Include="hrms\Leave\leaveTypeEntry.aspx" />
     <Content Include="hrms\Leave\leaveYearlySummaryReport.aspx" />
     <Content Include="hrms\man.jpg" />
     <Content Include="hrms\packages\modules.aspx" />
@@ -4153,6 +4154,14 @@
     </Compile>
     <Compile Include="hrms\Leave\leaveConfiguration.aspx.designer.cs">
       <DependentUpon>leaveConfiguration.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="hrms\Leave\LeaveTypePolicyStore.cs" />
+    <Compile Include="hrms\Leave\leaveTypeEntry.aspx.cs">
+      <DependentUpon>leaveTypeEntry.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="hrms\Leave\leaveTypeEntry.aspx.designer.cs">
+      <DependentUpon>leaveTypeEntry.aspx</DependentUpon>
     </Compile>
     <Compile Include="hrms\Leave\leaveYearlySummaryReport.aspx.cs">
       <DependentUpon>leaveYearlySummaryReport.aspx</DependentUpon>

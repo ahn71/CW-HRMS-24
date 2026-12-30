@@ -46,6 +46,12 @@
                 height: 40px !important;
             }
             
+        /* The label must stay on one line: the theme gives buttons a fixed height */
+        .entry-mode, #bulkBar .btn {
+            white-space: nowrap;
+            flex-shrink: 0;
+            width: auto;
+        }
         </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
@@ -155,11 +161,14 @@
                                                                 </div>
                                                             </div>
                                                              <div class="col-lg-4">
-                                                                
-                                                                <div class="input-group ">
-                                                                   <h6>Promotion / Increment Panel</h6>
-                                                                </div>
-                                                            </div>
+                                                                 <h6>Promotion / Increment Panel</h6>
+                                                             </div>
+                                                             <div class="col-lg-4">
+                                                                 <div class="btn-group w-100" role="group" aria-label="Entry mode">
+                                                                     <button type="button" class="btn btn-sm btn-primary entry-mode" data-mode="single"><i class="fas fa-user"></i>&nbsp;Single Entry</button>
+                                                                     <button type="button" class="btn btn-sm btn-outline-primary entry-mode" data-mode="bulk"><i class="fas fa-users"></i>&nbsp;Bulk Entry</button>
+                                                                 </div>
+                                                             </div>
 
                                                         </div>
                                                     </div>
@@ -183,6 +192,14 @@
 
 
 
+                                                <div id="bulkBar" class="alert alert-info justify-content-between align-items-center" style="display: none;">
+                                                    <span><strong id="bulkCount">0</strong> employee(s) selected</span>
+                                                    <span>
+                                                        <button type="button" class="btn btn-sm btn-light d-inline-block" onclick="clearBulkSelection()">Clear</button>
+                                                        <button type="button" class="btn btn-sm btn-primary d-inline-block" id="btnOpenBulk" onclick="openBulkModal()" disabled>Set Promotion / Increment</button>
+                                                    </span>
+                                                </div>
+
                                                 <div id="employeeContainer">
                                                       <table class="table mb-0 packagesTable table-borderless adv-table"
                                                     data-sorting="true" data-filtering="false" data-paging="true" data-paging-size="10">
@@ -190,6 +207,77 @@
                                                 </div>
 
                                 
+
+                                                <div class="modal fade" id="bulkModal" tabindex="-1" aria-labelledby="bulkModalLabel" aria-hidden="true">
+                                                    <div class="modal-dialog modal-xl">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title" id="bulkModalLabel">Bulk Promotion / Increment</h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                            </div>
+                                                            <div class="modal-body pt-10">
+                                                                <div class="row">
+                                                                    <div class="col-lg-4 mb-10">
+                                                                        <label for="bulkType" class="color-dark fs-14 fw-500">Type <span class="text-danger">*</span></label>
+                                                                        <select id="bulkType" class="form-control ih-medium ip-gray radius-xs b-light">
+                                                                            <option value="">---Select---</option>
+                                                                            <option value="2">Special Increment</option>
+                                                                            <option value="3">Promotion</option>
+                                                                            <option value="4">Promotion with Increment</option>
+                                                                        </select>
+                                                                    </div>
+                                                                    <div class="col-lg-4 mb-10">
+                                                                        <label for="bulkDate" class="color-dark fs-14 fw-500">Effective Date <span class="text-danger">*</span></label>
+                                                                        <input type="date" id="bulkDate" class="form-control ih-medium ip-gray radius-xs b-light" />
+                                                                    </div>
+                                                                    <div class="col-lg-4 mb-10">
+                                                                        <label for="bulkGrade" class="color-dark fs-14 fw-500">Grade</label>
+                                                                        <select id="bulkGrade" class="form-control ih-medium ip-gray radius-xs b-light"></select>
+                                                                    </div>
+                                                                    <div class="col-lg-4 mb-10 bulk-increment">
+                                                                        <label for="bulkIncrement" class="color-dark fs-14 fw-500">Increment for all</label>
+                                                                        <div class="input-group">
+                                                                            <input type="number" min="0" id="bulkIncrement" class="form-control ih-medium ip-gray radius-xs b-light" />
+                                                                            <select id="bulkIncrementMode" class="form-control ih-medium ip-gray radius-xs b-light" style="max-width: 110px">
+                                                                                <option value="amount">Amount</option>
+                                                                                <option value="percent">% of Gross</option>
+                                                                            </select>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-lg-4 mb-10 bulk-promotion">
+                                                                        <label for="bulkDepartment" class="color-dark fs-14 fw-500">Department for all</label>
+                                                                        <select id="bulkDepartment" class="form-control ih-medium ip-gray radius-xs b-light"></select>
+                                                                    </div>
+                                                                    <div class="col-lg-4 mb-10 bulk-promotion">
+                                                                        <label for="bulkDesignation" class="color-dark fs-14 fw-500">Designation for all</label>
+                                                                        <select id="bulkDesignation" class="form-control ih-medium ip-gray radius-xs b-light"></select>
+                                                                    </div>
+                                                                </div>
+                                                                <small class="text-muted">The values above fill every row. You can still change any row below before saving.</small>
+                                                                <div class="mt-10" style="max-height: 45vh; overflow: auto;">
+                                                                    <table class="table table-bordered mb-0">
+                                                                        <thead>
+                                                                            <tr>
+                                                                                <th>Employee</th>
+                                                                                <th>Current Salary</th>
+                                                                                <th class="bulk-increment">Increment</th>
+                                                                                <th class="bulk-increment">New Salary</th>
+                                                                                <th class="bulk-promotion">New Department</th>
+                                                                                <th class="bulk-promotion">New Designation</th>
+                                                                                <th></th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody id="bulkRows"></tbody>
+                                                                    </table>
+                                                                </div>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                                <button type="button" class="btn btn-primary" id="btnSaveBulk" onclick="SaveBulk()">Save All</button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
 
                                                 <div class="modal fade" id="salaryModal" tabindex="-1" aria-labelledby="salaryModalLabel" aria-hidden="true">
                                                     <div class="modal-dialog modal-xl">
@@ -231,9 +319,6 @@
                                                                                                       id="ddlEmpType"
                                                                                                       class="form-control ih-medium ip-gray radius-xs b-light">
                                                                                                       <option value="">--- Select ---</option>
-                                                                                                      <option value="1">Worker</option>
-                                                                                                      <option value="2">Staff</option>
-                                                                                                      <option value="3">Officer</option>
                                                                                                   </select>
                                                                                         </div>
                                                                                         <span class="text-danger" id="errorEmpType"></span>
@@ -464,6 +549,7 @@
             var getUnitUrl = `${rootUrl}/api/Unit/basicInfo?CompanyId=${CompanyID}`;
             var getEmpTypeUrl = `${rootUrl}/api/EmployeeType/basicInfo`;
             var PostSalarySaveURL = `${rootUrl}/api/Salary/PromotionOrIncrement/save`;
+            var PostBulkSaveURL = `${rootUrl}/api/Salary/PromotionOrIncrement/bulk-save`;
 
 
 
@@ -570,11 +656,11 @@
                
 
                 if (EmpCardNo && EmpCardNo.length > 0) {
-                    empCardNo = `&EmpCardNo=${EmpCardNo}`;
+                    empCardNo = `&EmpCardNo=${encodeURIComponent(EmpCardNo)}`;
                 }
 
              
-                const url = `${getEmployeeeUrl}?CompanyId=${CompanyID}&${deptQuery}${empCardNo}&${empTypeQuery}`;
+                const url = `${getEmployeeeUrl}?CompanyId=${CompanyID}&${deptQuery}${empCardNo}&${empTypeQuery}&${unitQuery}`;
 
                 ApiCall(url, token)
                     .then(response => {
@@ -587,16 +673,18 @@
                         }
                     })
                     .catch(error => {
-                        console.error('Network Error:', error);
+                    console.error('Employee search failed:', error);
+                    bindTableData([]);
+                    Swal.fire({ icon: 'info', title: 'No Employee', text: (error && error.message) || 'No employee found.' });
                     });
             }
 
 
             let allEmployeeData = [];
-            const selectedEmployeeIds = new Set();
+            let entryMode = 'single';
+            const bulkSelected = new Map();   // empId -> employee, kept across searches and table pages
             let selectedEmpId = null;
-            let selectedEmpType = null;
-            function bindTableData(data) {
+                        function bindTableData(data) {
                 const $table = $('.adv-table');
                 const defaultImage = '/hrms/user_img_default.jpg';
 
@@ -608,6 +696,8 @@
                 $table.html('');
                 data.forEach((row, index) => {
                     row.serial = index + 1;
+                    if (bulkSelected.has(row.empId)) bulkSelected.set(row.empId, row);   // latest salary
+                    row.select = `<input type="checkbox" class="bulkCheckbox" value="${row.empId}" ${bulkSelected.has(row.empId) ? 'checked' : ''} />`;
                     row.userImage = null;
                     const userImage = row.empImage || defaultImage;
 
@@ -645,6 +735,10 @@
                     { name: "joiningDate", title: "Joining Date", className: "userDatatable-content" },
                     { name: "action", title: "Action", className: "userDatatable-content" }
                 ];
+                if (entryMode === 'bulk') {
+                    columns.pop();
+                    columns.unshift({ name: "select", title: '<input type="checkbox" id="selectAllBulk" />', sortable: false, type: "html" });
+                }
 
                 try {
                     $table.footable({
@@ -653,8 +747,9 @@
                         filtering: { enabled: false },
                         paging: { enabled: true, size: 10 },
                         sorting: true
-                    }).on('postinit.ft.table', function () {
+                    }).off('postinit.ft.table').on('postinit.ft.table', function () {
                         $('.footable-loader').hide();
+                        updateBulkSelection();
                     });
 
 
@@ -665,32 +760,251 @@
 
               
 
-                $(document).off('click', '.delete-btn').on('click', '.delete-btn', function () {
-                    selectedEmpId = $(this).data('emp-id');
-                    selectedEmpType = $(this).data('emp-type');
+        }
 
-                    $('#empIdField').val(selectedEmpId);
+        // --- Bulk entry ---
+        let bulkRows = [];   // { emp, increment, dptId, dsgId, error }
 
-                    $('#empTypeField').val(selectedEmpType); 
+        $(document).on('click', '.entry-mode', function () {
+            entryMode = $(this).data('mode');
+            $('.entry-mode').removeClass('btn-primary').addClass('btn-outline-primary');
+            $(this).removeClass('btn-outline-primary').addClass('btn-primary');
+            $('#bulkBar').css('display', entryMode === 'bulk' ? 'flex' : 'none');
+            bindTableData(allEmployeeData);
+        });
 
-                    console.log(selectedEmpType)
-                    console.log(selectedEmpId)
+        $(document).on('change', '#selectAllBulk', function () {
+            const isChecked = $(this).is(':checked');
+            allEmployeeData.forEach(emp => isChecked ? bulkSelected.set(emp.empId, emp) : bulkSelected.delete(emp.empId));
+            bindTableData(allEmployeeData);
+        });
 
-                    $('#salaryModal').modal('show');
+        $(document).on('change', '.bulkCheckbox', function () {
+            const emp = allEmployeeData.find(x => x.empId === this.value);
+            if (this.checked && emp) bulkSelected.set(emp.empId, emp);
+            else bulkSelected.delete(this.value);
+            updateBulkSelection();
+        });
+
+        function updateBulkSelection() {
+            $('#bulkCount').text(bulkSelected.size);
+            $('#btnOpenBulk').prop('disabled', bulkSelected.size === 0);
+            $('#selectAllBulk').prop('checked', allEmployeeData.length > 0 && allEmployeeData.every(emp => bulkSelected.has(emp.empId)));
+        }
+
+        function clearBulkSelection() {
+            bulkSelected.clear();
+            bindTableData(allEmployeeData);
+            updateBulkSelection();
+        }
+
+        // Same lists as the single form, with "No change" in place of "Select"
+        function noChangeOptions(selector) {
+            return [$('<option>').val('').text('No change')[0]]
+                .concat($(selector + ' option').toArray()
+                    .filter(opt => opt.value && opt.value !== '0')
+                    .map(opt => $('<option>').val(opt.value).text(opt.text)[0]));
+        }
+
+        function openBulkModal() {
+            bulkRows = Array.from(bulkSelected.values()).map(emp => ({ emp: emp, increment: 0, dptId: '', dsgId: '', error: '' }));
+            $('#bulkType, #bulkDate, #bulkIncrement').val('');
+            $('#bulkIncrementMode').val('amount');
+            $('#bulkDepartment').empty().append(noChangeOptions('#ddlDepartment'));
+            $('#bulkDesignation').empty().append(noChangeOptions('#ddlDesignation'));
+            $('#bulkGrade').empty().append(noChangeOptions('#ddlGrade'));
+            GetGradeInfo().then(() => $('#bulkGrade').empty().append(noChangeOptions('#ddlGrade')));
+            renderBulkRows();
+            $('#bulkModal').modal('show');
+        }
+
+        function bulkHasIncrement() { return ['2', '4'].includes($('#bulkType').val()); }
+        function bulkIsPromotion() { return ['3', '4'].includes($('#bulkType').val()); }
+
+        function renderBulkRows() {
+            const $body = $('#bulkRows').empty();
+            bulkRows.forEach((row, index) => {
+                const salary = row.emp.empPresentSalary ?? 0;
+                const $name = $('<td>').append($('<strong>').text(row.emp.empName), $('<div>').text(row.emp.empCardNo),
+                    $('<small class="text-muted">').text(`${row.emp.dsgName}, ${row.emp.dptName}`));
+                if (row.error) $name.append($('<div class="text-danger bulk-error">').text(row.error));
+
+                $('<tr>').attr('data-index', index).append(
+                    $name,
+                    $('<td>').text(salary),
+                    $('<td class="bulk-increment">').append($('<input type="number" min="0" class="form-control bulk-row-increment" style="min-width: 110px">').val(row.increment || '')),
+                    $('<td class="bulk-increment bulk-new-salary">').text(salary + row.increment),
+                    $('<td class="bulk-promotion">').append($('<select class="form-control bulk-row-dpt" style="min-width: 150px">').append(noChangeOptions('#ddlDepartment')).val(row.dptId)),
+                    $('<td class="bulk-promotion">').append($('<select class="form-control bulk-row-dsg" style="min-width: 150px">').append(noChangeOptions('#ddlDesignation')).val(row.dsgId)),
+                    $('<td>').append($('<button type="button" class="btn btn-sm btn-danger bulk-remove" title="Remove">').html('<i class="fas fa-times"></i>'))
+                ).appendTo($body);
+            });
+            toggleBulkFields();
+        }
+
+        function toggleBulkFields() {
+            $('#bulkModal .bulk-increment').toggle(bulkHasIncrement());
+            $('#bulkModal .bulk-promotion').toggle(bulkIsPromotion());
+            $('#btnSaveBulk').prop('disabled', bulkRows.length === 0).text(`Save All (${bulkRows.length})`);
+        }
+
+        function fillBulkIncrement() {
+            const value = parseFloat($('#bulkIncrement').val()) || 0;
+            const isPercent = $('#bulkIncrementMode').val() === 'percent';
+            bulkRows.forEach(row => row.increment = isPercent ? Math.round((row.emp.empPresentSalary ?? 0) * value / 100) : value);
+            renderBulkRows();
+        }
+
+        function bulkRowOf(element) { return bulkRows[$(element).closest('tr').attr('data-index')]; }
+
+        $('#bulkType').on('change', toggleBulkFields);
+        $('#bulkIncrement').on('input', fillBulkIncrement);
+        $('#bulkIncrementMode').on('change', fillBulkIncrement);
+        $('#bulkDepartment').on('change', function () { bulkRows.forEach(row => row.dptId = this.value); renderBulkRows(); });
+        $('#bulkDesignation').on('change', function () { bulkRows.forEach(row => row.dsgId = this.value); renderBulkRows(); });
+        $('#bulkRows')
+            .on('input', '.bulk-row-increment', function () {
+                const row = bulkRowOf(this);
+                row.increment = parseFloat(this.value) || 0;
+                $(this).closest('tr').find('.bulk-new-salary').text((row.emp.empPresentSalary ?? 0) + row.increment);
+            })
+            .on('change', '.bulk-row-dpt', function () { bulkRowOf(this).dptId = this.value; })
+            .on('change', '.bulk-row-dsg', function () { bulkRowOf(this).dsgId = this.value; })
+            .on('click', '.bulk-remove', function () {
+                const row = bulkRowOf(this);
+                bulkRows.splice(bulkRows.indexOf(row), 1);
+                bulkSelected.delete(row.emp.empId);
+                renderBulkRows();
+                bindTableData(allEmployeeData);
+            });
+
+        function SaveBulk() {
+            const type = $('#bulkType').val();
+            const date = $('#bulkDate').val();
+            const warn = text => Swal.fire({ icon: 'warning', title: 'Warning', text: text });
+            if (!type) return warn('Please select a Type.');
+            if (!date) return warn('Please select an Effective Date.');
+
+            const gradeId = parseInt($('#bulkGrade').val()) || 0;
+            bulkRows.forEach(row => {
+                row.error = '';
+                if (bulkHasIncrement() && !(row.increment > 0)) row.error = 'Increment is required.';
+                else if (bulkIsPromotion() && !row.dptId && !row.dsgId && !gradeId) row.error = 'Select a new department, designation or grade.';
+            });
+            renderBulkRows();
+            const invalid = bulkRows.filter(row => row.error).length;
+            if (invalid) return warn(`${invalid} employee(s) need correction. See the red text in the list.`);
+
+            Swal.fire({
+                icon: 'question',
+                title: `Save ${bulkRows.length} employee(s)?`,
+                text: `${$('#bulkType option:selected').text()}, effective from ${formatDateToDDMMYYYY(date)}`,
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save'
+            }).then(answer => { if (answer.isConfirmed) postBulk(type, date, gradeId); });
+        }
+
+        function postBulk(type, date, gradeId) {
+            $('#btnSaveBulk').prop('disabled', true).text('Saving...');
+            $.ajax({
+                url: PostBulkSaveURL,
+                type: 'POST',
+                dataType: 'json',
+                contentType: 'application/json',
+                headers: { 'Authorization': 'Bearer ' + token },
+                data: JSON.stringify({
+                    companyId: CompanyID,
+                    updateType: parseInt(type),
+                    updatedDate: date,
+                    grdId: gradeId,
+                    employees: bulkRows.map(row => ({
+                        empId: row.emp.empId,
+                        currentSalary: row.emp.empPresentSalary ?? 0,
+                        incrementAmount: bulkHasIncrement() ? row.increment : 0,
+                        dptId: bulkIsPromotion() ? row.dptId : '',
+                        dsgId: bulkIsPromotion() ? row.dsgId : ''
+                    }))
+                })
+            }).done(function (response) {
+                // Saved employees leave the list; failed ones stay with the reason
+                const results = new Map(response.data.map(x => [x.empId, x]));
+                bulkRows.forEach(row => {
+                    const result = results.get(row.emp.empId);
+                    if (result && result.success) bulkSelected.delete(row.emp.empId);
+                    else row.error = result ? result.message : 'Not saved.';
                 });
-
-                $('#salaryModal').on('shown.bs.modal', function () {
-                    GetBankInfo();
-                    GetGradeInfo();
-                  
-
-                    const roleKey = selectedEmpType ?.toLowerCase(); // "worker", "staff", etc.
-                    renderDynamicSalaryFields(roleKey);
-
-
-                      GetEmployeeInfoByeId(selectedEmpId);
+                bulkRows = bulkRows.filter(row => row.error);
+                renderBulkRows();
+                if (!bulkRows.length) $('#bulkModal').modal('hide');
+                Swal.fire({
+                    icon: bulkRows.length ? 'warning' : 'success',
+                    title: bulkRows.length ? 'Partially Saved' : 'Saved Successfully',
+                    text: response.message + (bulkRows.length ? ' See the reason in the list.' : '')
                 });
-            }
+                updateBulkSelection();
+                GetEmployees();
+            }).fail(function (xhr) {
+                let message = 'Something went wrong. Please search again and check the salaries before retrying.';
+                if (xhr.status === 401) message = 'Your session has expired. Please log in again.';
+                else if (xhr.responseJSON && xhr.responseJSON.message) message = xhr.responseJSON.message;
+                Swal.fire({ icon: 'error', title: 'Not Saved', text: message });
+                toggleBulkFields();
+            });
+        }
+
+        // --- Employee form ---
+        let currentEmployee = null;   // set only when the form is fully loaded
+        let formRequestNo = 0;        // a late response of a previously opened employee is ignored
+        let groupRequestNo = 0;
+
+        $(document).on('click', '.delete-btn', function () {
+            selectedEmpId = String($(this).attr('data-emp-id'));
+            $('#empIdField').val(selectedEmpId);
+            resetSalaryForm();
+            $('#salaryModal').modal('show');
+            loadSalaryForm(selectedEmpId);
+        });
+
+        function resetSalaryForm() {
+            currentEmployee = null;
+            selectedGidId = '0';
+            $('#salaryModal input').not('#empIdField').val('');
+            $('#ddlPromotionType, #ddlEmpType, #ddlPaymentMethod').val('');
+            $('#ddlDepartment, #ddlDesignation').val('0');
+            $('#ddlOvertTime').val('0');
+            GroupPopulateDropdown([]);
+            $('#salaryModal .text-danger').text('');
+            $('#empName, #empDesignation, #empDepartment, #empCardNo, #empType, #grdName, #joiningDate, #empSalary').text('');
+            $('#empImage').attr('src', '/hrms/user_img_default.jpg');
+            $('#salaryFieldsContainer').empty();
+            $('#saveSalaryBtn').prop('disabled', true);
+            handleIncrementTypeChange();
+        }
+
+        // Bank and grade lists must be ready before the employee's values are selected in them
+        function loadSalaryForm(empId) {
+            const requestNo = ++formRequestNo;
+            Promise.all([GetBankInfo(), GetGradeInfo(), ApiCall(`${GetEmployeeInfoByeIdURL}/${empId}`, token)])
+                .then(function (results) {
+                    if (requestNo !== formRequestNo) return;
+                    const response = results[2];
+                    if (response.statusCode !== 200) throw new Error(response.message);
+
+                    currentEmployee = response.data;
+                    fillEmployeeForm(currentEmployee);
+                    $('#saveSalaryBtn').prop('disabled', false);
+                })
+                .catch(function (error) {
+                    if (requestNo !== formRequestNo) return;
+                    console.error('Error loading employee info:', error);
+                    $('#salaryModal').modal('hide');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Unable to load employee',
+                        text: (error && error.message) || 'Please try again.'
+                    });
+                });
+        }
 
             function GetEmpType() {
                 ApiCall(getEmpTypeUrl, token)
@@ -700,6 +1014,7 @@
                             console.log('Before table Data Bind', responseData);
 
                             bindEmpType(responseData);
+                            EmpTypePopulateDropdown(responseData);
 
                             console.log('after Table Data Bind ', responseData);
                         } else {
@@ -892,31 +1207,23 @@
                     });
             }
 
-            function GetGroup(dptId, selectedGidId) {
-                ApiCall(`${getGroupUrl}&DptId=${dptId}`, token)
-                    .then(function (response) {
-                        if (response.statusCode === 200) {
-                            var responseData = response.data;
-                            console.log('Before table Data Bind', responseData);
-                            GroupPopulateDropdown(responseData);
-                            const ddlGroup = document.getElementById('ddlGroup');
-                            if (ddlGroup) {
-                                const optionExists = Array.from(ddlGroup.options).some(opt => opt.value === selectedGidId);
+        function GetGroup(dptId, groupId) {
+            const requestNo = ++groupRequestNo;
+            GroupPopulateDropdown([]);   // never keep another department's groups
+            if (!dptId || dptId === '0') return;
 
-                                // If exists, select it; otherwise select the default "0" option
-                                ddlGroup.value = optionExists ? selectedGidId : '0';
-
-                            }
-                            console.log('after Table Data Bind ', responseData);
-                        } else {
-                            console.error('Error occurred while fetching data:', response.message);
-                        }
-                    })
-                    .catch(function (error) {
-                        $('.loaderCosting').hide();
-                        console.error('Error occurred while fetching data:', error);
-                    });
-            }
+            ApiCall(`${getGroupUrl}&DptId=${dptId}`, token)
+                .then(function (response) {
+                    if (requestNo !== groupRequestNo || response.statusCode !== 200) return;
+                    GroupPopulateDropdown(response.data);
+                    const wanted = String(groupId ?? '0');
+                    const exists = $('#ddlGroup option').toArray().some(opt => opt.value === wanted);
+                    $('#ddlGroup').val(exists ? wanted : '0');
+                })
+                .catch(function (error) {
+                    console.error('Error occurred while fetching data:', error);
+                });
+        }
 
             function GroupPopulateDropdown(data) {
                 const dropdown = document.getElementById('ddlGroup');
@@ -1035,117 +1342,126 @@
 
 
             let selectedGidId = '0';
-            function GetEmployeeInfoByeId(EmpId) {
-                ApiCall(`${GetEmployeeInfoByeIdURL}/${EmpId}`, token)
-                    .then(function (response) {
-                        if (response.statusCode === 200) {
-                            var data = response.data;
+        // Keeps the employee's value even when it is missing from the list (inactive, or the list failed to load)
+        function selectCurrent(selector, value, label) {
+            const wanted = String(value || '0');
+            const $select = $(selector);
+            if (wanted !== '0' && !$select.find('option').toArray().some(opt => opt.value === wanted)) {
+                $select.append($('<option>').val(wanted).text(label || wanted));
+            }
+            $select.val(wanted);
+        }
 
-                            // --- Dropdowns ---
-                           $('#ddlOvertTime').val(data.isSingleRateOT ? '' : (data.isOverTime ? '1' : '0'));
-                            $('#ddlPaymentMethod').val(data.paymentMethod ?? '0');
-                            $('#ddlSalaryBank').val(data.bankId ?? '0');
-                            $('#ddlGrade').val(data.grdId ?? '');
+        function fillEmployeeForm(data) {
+            $('#ddlOvertTime').val(data.isSingleRateOT ? '' : (data.isOverTime ? '1' : '0'));
+            $('#ddlPaymentMethod').val(data.paymentMethod ?? '0');
+            selectCurrent('#ddlSalaryBank', data.bankId, 'Current bank');
+            selectCurrent('#ddlGrade', data.grdId, data.grdName);
+            $('#txtAccountNo').val(data.empAccountNo ?? '');
 
-                            // --- Textboxes ---
-                            $('#txtAccountNo').val(data.empAccountNo ?? '');
-                            $('#txtGross').val((data.empPresentSalary ?? 0).toFixed(2));
-                            $('#txtBasic').val((data.basicSalary ?? 0).toFixed(2));
-                            $('#txtMedical').val((data.medicalAllownce ?? 0).toFixed(2));
-                            $('#txtFood').val((data.foodAllownce ?? 0).toFixed(2));
-                            $('#txtConveyance').val((data.convenceAllownce ?? 0).toFixed(2));
-                            $('#txtTechnical').val((data.technicalAllownce ?? 0).toFixed(2));
-                            $('#txtHouse_rent').val((data.houseRent ?? 0).toFixed(2));
-                            $('#txtOthers').val((data.othersAllownce ?? 0).toFixed(2));
-                            $('#txtAttBonuse').val((data.attendanceBonus ?? 0).toFixed(2));
-                            $('#txtDormetory').val((data.dormitoryRent ?? 0).toFixed(2));
-                            $('#txtTds').val((data.incomeTax ?? 0).toFixed(2));
+            if (data.empTypeId) selectCurrent('#ddlEmpType', data.empTypeId, data.empType);
+            selectCurrent('#ddlDesignation', data.dsgId, data.dsgName);
+            selectCurrent('#ddlDepartment', data.dptId, data.dptName);
+            selectedGidId = data.gId || '0';
+            GetGroup(data.dptId, selectedGidId);
 
+            $('#empName').text(data.empName ?? 'N/A');
+            $('#empDesignation').text(data.dsgName ?? 'N/A');
+            $('#empDepartment').text(data.dptName ?? 'N/A');
+            $('#empCardNo').text(data.empCardNo ? data.empCardNo.slice(-6) : 'N/A');
+            $('#empType').text(data.empType ?? 'N/A');
+            $('#grdName').text(data.grdName ?? 'N/A');
+            $('#joiningDate').text(formatDateToDDMMYYYY(data.empJoiningDate));
+            $('#empSalary').text(data.empPresentSalary ?? 'N/A');
+            $('#empImage').attr('src', data.empPicture && data.empPicture.trim() !== ''
+                ? data.empPicture
+                : '/hrms/user_img_default.jpg');
 
-                            $('#empName').text(data.empName ?? 'N/A');
-                            $('#empDesignation').text(data.dsgName ?? 'N/A');
-                            $('#ddlDesignation').val(data.dsgId ?? '0');
-                            $('#empDepartment').text(data.dptName ?? 'N/A');
-                            let selectedDptId = data.dptId ?? '0';
-                            $('#ddlDepartment').val(selectedDptId);
+            refreshSalary();
+        }
 
-                            // Call function if not default
-                            if (selectedDptId !== '0') {
-                                GetGroup(selectedDptId, data.gId ?? '0');
-                            }
-                            $('#empCardNo').text(data.empCardNo ? data.empCardNo.slice(-6) : 'N/A');
-                            $('#empType').text(data.empType ?? 'N/A');
-                            $('#ddlEmpType').val(data.empTypeId ?? 'N/A');
-                            $('#grdName').text(data.grdName ?? 'N/A');
-                           $('#joiningDate').text(formatDateToDDMMYYYY(data.empJoiningDate));
+        // 2 = Special Increment, 4 = Promotion with Increment
+        function hasIncrement() {
+            return ['2', '4'].includes($('#ddlPromotionType').val());
+        }
 
+        // The salary structure is keyed by the lower case name of the Employee Type
+        function getRoleKey() {
+            return $('#ddlEmpType').val() ? $('#ddlEmpType option:selected').text().toLowerCase() : '';
+        }
 
-                            $('#empSalary').text(data.empPresentSalary ?? 'N/A');
+        function EmpTypePopulateDropdown(data) {
+            const $select = $('#ddlEmpType');
+            const current = $select.val();
+            const currentText = $select.find('option:selected').text();
 
-                            // Profile Image Handling
-                            let imagePath = data.empPicture && data.empPicture.trim() !== ''
-                                ? data.empPicture
-                                : '/hrms/user_img_default.jpg';
-                            $('#empImage').attr('src', imagePath);
+            $select.empty().append($('<option>').val('').text('--- Select ---'));
+            data.forEach(item => $select.append($('<option>').val(item.id).text(item.name)));
 
-                             selectedGidId = data.gId ?? '0';
-                            // $('#ddlGroup').val(selectedGidId);
-                        }
-                    })
-                    .catch(function (error) {
-                        console.error("Error loading employee info:", error);
-                    });
+            // The form may already be open when the list arrives
+            if (current) selectCurrent('#ddlEmpType', current, currentText);
+        }
+
+        // The only place that sets gross and its breakdown: always current salary + increment (if this type has one)
+        function refreshSalary() {
+            if (!currentEmployee) return;
+
+            const currentGross = currentEmployee.empPresentSalary ?? 0;
+            const increment = hasIncrement() ? (parseFloat($('#txtIncrementAmount').val()) || 0) : 0;
+            const typeChanged = $('#ddlEmpType').val() !== String(currentEmployee.empTypeId ?? '');
+            const gross = currentGross + increment;
+
+            renderDynamicSalaryFields(getRoleKey());
+            $('#txtGross').val(gross.toFixed(2));
+
+            if (increment !== 0 || typeChanged) {
+                calculateSalary(gross);
+                return;
             }
 
-            $('#ddlDepartment').on('change', function () {
-                let newDptId = $(this).val();
-                if (newDptId !== '0') {
-                    GetGroup(newDptId, selectedGidId);
-                }
-            });
-            $('#ddlEmpType').on('change', function () {
-                // Get selected value
-                const selectedVal = $(this).val();
-                let roleKey = '';
+            $('#txtBasic').val((currentEmployee.basicSalary ?? 0).toFixed(2));
+            $('#txtHouse_rent').val((currentEmployee.houseRent ?? 0).toFixed(2));
+            $('#txtMedical').val((currentEmployee.medicalAllownce ?? 0).toFixed(2));
+            $('#txtFood').val((currentEmployee.foodAllownce ?? 0).toFixed(2));
+            $('#txtConveyance').val((currentEmployee.convenceAllownce ?? 0).toFixed(2));
+            $('#txtTechnical').val((currentEmployee.technicalAllownce ?? 0).toFixed(2));
+        }
 
-                // Check value and assign text manually
-                if (selectedVal === "1") {
-                    roleKey = "worker";
-                } else if (selectedVal === "2") {
-                    roleKey = "staff";
-                } else if (selectedVal === "3") {
-                    roleKey = "officer";
-                } else {
-                    roleKey = "";
-                }
+        $('#ddlDepartment').on('change', function () {
+            GetGroup($(this).val(), selectedGidId);
+        });
+        $('#ddlEmpType').on('change', refreshSalary);
+        $('#txtIncrementAmount').on('input', refreshSalary);
+        $('#ddlPromotionType').on('change', handleIncrementTypeChange);
 
-                // Call your function with the determined roleKey
-                $("#txtIncrementAmount").val('');
+        function handleIncrementTypeChange() {
+            const selectedVal = $("#ddlPromotionType").val();
 
-                renderDynamicSalaryFields(roleKey);
-            });
-            $('#ddlPromotionType').on('change', function () {
-                handleIncrementTypeChange();
-            });
-            function handleIncrementTypeChange() {
-                const selectedVal = $("#ddlPromotionType").val();
+            // Hide all first
+            $("#divDepartment, #divDesignation, #divGroup, #divGrade, #divIncrementAmount").hide();
 
-                // Hide all first
-                $("#divDepartment, #divDesignation, #divGroup, #divGrade, #divIncrementAmount").hide();
+            if (selectedVal === "2") {
+                // Special Increment
+                $("#divIncrementAmount, #divGrade").show();
 
-                if (selectedVal === "2") {
-                    // Special Increment
-                    $("#divIncrementAmount, #divGrade").show();
+            } else if (selectedVal === "3") {
+                // Promotion
+                $("#divDepartment, #divDesignation, #divGroup, #divGrade").show();
 
-                } else if (selectedVal === "3") {
-                    // Promotion
-                    $("#divDepartment, #divDesignation, #divGroup").show();
-
-                } else if (selectedVal === "4") {
-                    // Promotion with Increment
-                    $("#divIncrementAmount, #divGrade, #divDepartment, #divDesignation, #divGroup").show();
-                }
+            } else if (selectedVal === "4") {
+                // Promotion with Increment
+                $("#divIncrementAmount, #divGrade, #divDepartment, #divDesignation, #divGroup").show();
             }
+
+            if (!hasIncrement()) $('#txtIncrementAmount').val('');
+
+            // Employee Type changes only with a promotion
+            const isPromotion = selectedVal === '3' || selectedVal === '4';
+            $('#ddlEmpType').prop('disabled', !isPromotion);
+            if (!isPromotion && currentEmployee) $('#ddlEmpType').val(currentEmployee.empTypeId ?? '');
+
+            refreshSalary();
+        }
 
             function formatDateToDDMMYYYY(dateString) {
                 if (!dateString) return 'N/A';
@@ -1161,7 +1477,7 @@
             }
 
             function GetBankInfo() {
-                ApiCall(GetBankInfoURL, token)
+                return ApiCall(GetBankInfoURL, token)
                     .then(function (response) {
                         if (response.statusCode === 200) {
                             var responseData = response.data;
@@ -1199,7 +1515,7 @@
 
 
             function GetGradeInfo() {
-                ApiCall(GeGradeInfoURL, token)
+                return ApiCall(GeGradeInfoURL, token)
                     .then(function (response) {
                         if (response.statusCode === 200) {
                             var responseData = response.data;
@@ -1331,13 +1647,13 @@
 
 
             function getDynamicFormulas() {
-                const roleKey = selectedEmpType?.toLowerCase();
+                const roleKey = getRoleKey();
                 const formulas = {};
 
                 if (!roleKey) return formulas;
 
                 for (const key in salaryStructureCache) {
-                    if (key.startsWith(roleKey)) {
+                    if (key.startsWith(roleKey + ' ')) {
                         const fieldName = key.replace(`${roleKey} `, '');
                         const item = salaryStructureCache[key];
                         formulas[fieldName] = item;
@@ -1346,24 +1662,6 @@
 
                 return formulas;
             }
-            document.getElementById('txtIncrementAmount').addEventListener('input', function () {
-
-                // Get increment amount
-                const incrementValue = parseFloat(document.getElementById('txtIncrementAmount').value) || 0;
-
-                // Get employee salary (input or label)
-                const grossValue = parseFloat($('#empSalary').val() || $('#empSalary').text() || 0);
-
-                // Calculate total = salary + increment
-                const total = grossValue + incrementValue;
-
-                // ✅ Update txtGross with total value
-                $('#txtGross').val(total);
-
-                // ✅ Pass total to calculateSalary()
-                calculateSalary(total);
-            });
-
             $(document).ready(function () {
                 var $btn = $("#btnToggleDetails");
                 var $container = $("#salaryFieldsContainer");
@@ -1386,18 +1684,6 @@
 
 
 
-            document.getElementById('txtGross').addEventListener('input', function () {
-                const grossValue = parseFloat(this.value);
-                if (!isNaN(grossValue)) {
-                    calculateSalary(grossValue);
-                } else {
-                    document.getElementById('txtBasic').value = '';
-                    document.getElementById('txtHouse_rent').value = '';
-                    if (document.getElementById('txtPf')) {
-                        document.getElementById('txtPf').value = '';
-                    }
-                }
-            });
             function calculateSalary(grossValue) {
                 const formulas = getDynamicFormulas();
                 const scope = {
@@ -1493,19 +1779,16 @@
                     }
                 }
 
-                if (dptId === '' || dptId === '1') {
-                    $('#ddlDepartmentError').text('Please select a valid Department.');
-                    isValid = false;
-                }
-
-                if (dsgId === '' || dsgId === '1') {
-                    $('#ddlDesignationError').text('Please select a valid Designation.');
-                    isValid = false;
-                }
-
-                if (grpId === '' || grpId === '1') {
-                    $('#ddlGroupError').text('Please select a valid Group.');
-                    isValid = false;
+                // Only a promotion changes these; they are hidden for a Special Increment
+                if (promotionType === '3' || promotionType === '4') {
+                    if (!dptId || dptId === '0') {
+                        $('#ddlDepartmentError').text('Please select a valid Department.');
+                        isValid = false;
+                    }
+                    if (!dsgId || dsgId === '0') {
+                        $('#ddlDesignationError').text('Please select a valid Designation.');
+                        isValid = false;
+                    }
                 }
 
                 // Effective Date validation
@@ -1515,7 +1798,7 @@
                 }
 
                 // --- Stop if any validation fails ---
-                if (!isValid) return;
+                if (!isValid || !currentEmployee) return;
 
                 const selectedDate = new Date(effectiveDate);
                 const today = new Date();
@@ -1528,7 +1811,7 @@
                 // --- Prepare Salary Data (before saving) ---
                 const salaryData = {
                     empId: selectedEmpId,
-                    empType: empTypeVal,
+                    empType: parseInt(empTypeVal),
                     updateType: parseInt(promotionType),
                     dptId: dptId,
                     dsgId: dsgId,
@@ -1545,7 +1828,8 @@
                             : $('#ddlOvertTime').val() === '0'
                                 ? false
                                 : null,
-                    grdId: $('#ddlGrade').val(),
+                    isSingleRateOT: $('#ddlOvertTime').val() === '',
+                    grdId: parseInt($('#ddlGrade').val()) || 0,
                     companyId: CompanyID,
                     updatedDate: effectiveDate
                 };
@@ -1570,52 +1854,37 @@
 
                 // --- Function to call API ---
                 const executeSave = () => {
-                    ApiCallPost(PostSalarySaveURL, token, salaryData)
-                        .then(response => {
-                            if (response.statusCode === 200) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Salary Saved Successfully',
-                                    text: 'Thank you!',
-                                    confirmButtonText: 'OK'
-                                });
+                    $('#saveSalaryBtn').prop('disabled', true);
+                    const empId = selectedEmpId;
 
-                                const newSalary = parseInt($('#txtGross').val()) || 0;
-                                const empId = selectedEmpId;
+                    $.ajax({
+                        url: PostSalarySaveURL,
+                        type: 'POST',
+                        dataType: 'json',
+                        contentType: 'application/json',
+                        headers: { 'Authorization': 'Bearer ' + token },
+                        data: JSON.stringify(salaryData)
+                    }).done(function (response) {
+                        // A future dated change is not the current salary yet
+                        if (new Date(effectiveDate + 'T00:00:00') <= new Date()) {
+                            const employee = allEmployeeData.find(emp => emp.empId == empId);
+                            if (employee) employee.empPresentSalary = salaryData.empPresentSalary;
 
-                                const index = allEmployeeData.findIndex(emp => emp.empId == empId);
-                                if (index !== -1) {
-                                    allEmployeeData[index].empPresentSalary = newSalary;
-                                }
+                            $('.adv-table tbody tr').filter(function () {
+                                return $(this).find('a.user-name').attr('data-id') == empId;
+                            }).find('td').eq(4).text(salaryData.empPresentSalary);
+                        }
 
-                                const row = $(`.adv-table tbody tr`).filter(function () {
-                                    return $(this).find('a.user-name').data('id') == empId;
-                                });
-
-                                if (row.length) {
-                                    row.find('td').eq(4).text(newSalary);
-                                }
-
-                                $('#salaryModal').modal('hide');
-                            } else {
-                                Swal.fire({
-                                    icon: 'error',
-                                    title: 'API Error',
-                                    text: response.message || 'Unexpected response from server.',
-                                    confirmButtonText: 'OK'
-                                });
-                                console.error('API Error:', response.message);
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Request failed:', error);
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Request Failed',
-                                text: 'Something went wrong while saving salary.',
-                                confirmButtonText: 'OK'
-                            });
-                        });
+                        $('#salaryModal').modal('hide');
+                        Swal.fire({ icon: 'success', title: 'Saved Successfully', text: response.message, confirmButtonText: 'OK' });
+                    }).fail(function (xhr) {
+                        console.error('Salary save failed:', xhr.status, xhr.responseText);
+                        let message = 'Something went wrong while saving salary.';
+                        if (xhr.status === 401) message = 'Your session has expired. Please log in again.';
+                        else if (xhr.responseJSON && xhr.responseJSON.message) message = xhr.responseJSON.message;
+                        Swal.fire({ icon: 'warning', title: 'Not Saved', text: message, confirmButtonText: 'OK' });
+                        $('#saveSalaryBtn').prop('disabled', false);
+                    });
                 };
 
                 // --- Date check logic ---
