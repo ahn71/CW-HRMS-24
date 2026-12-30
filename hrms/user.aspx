@@ -1415,13 +1415,13 @@
                      // Handle permissions and roles
                      additionalPermissions = [];
                      removedPermissions = [];
-                     selectedIds = JSON.parse(data.dataAccessPermission);
+                     selectedIds = JSON.parse(data.dataAccessPermission || "[]") || [];
 
-                     if (data.additionalPermissions.length > 0) {
+                     if (data.additionalPermissions && data.additionalPermissions.length > 0) {
                          additionalPermissions = JSON.parse(data.additionalPermissions);
                      }
 
-                     if (data.removedPermissions.length > 0) {
+                     if (data.removedPermissions && data.removedPermissions.length > 0) {
                          removedPermissions = JSON.parse(data.removedPermissions);
                      }
 
